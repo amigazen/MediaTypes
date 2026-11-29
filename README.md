@@ -1,9 +1,7 @@
 # MediaTypes
 
-This is **mediatypes.library**, a modern media framework for Amiga.
-
-MediaTypes is a next-generation replacement for the classic **datatypes.library**: 
-* .mediatype BOOPSI codecs for runtime expansion of media file type support, just like DataTypes
+MediaTypes is a next-generation replacement for the classic **datatypes.library**, including: 
+* .mediatype BOOPSI codecs for runtime expansion of media file type support
 * Progressive loading from streaming sources
 * Encode/Decode features allowing file conversion, a standard API for metadata extraction
 * Zero-copy shared buffers with futureproof memory-grant style ownership management
@@ -11,9 +9,9 @@ MediaTypes is a next-generation replacement for the classic **datatypes.library*
 * In-memory decoding
 * MIMEtype recognition
 
-Also included are _MediaView_, a **MultiView** tool for MediaTypes and both _mediatype.datatype_ and _pictdt.mediatype_ to allow DataTypes aware application to load MediaTypes, and vice versa.
+Also included are _MediaView_, a **MultiView**-like tool for MediaTypes, _ReView_, a ReAction version of MediaView, and both _mediatype.datatype_ and _pictdt.mediatype_ to allow DataTypes aware application to load MediaTypes, and vice versa.
 
-In the current versions, MediaTypes includes full support for:
+In the current version, MediaTypes includes full support for:
 * JPEG (encode/decode)
 * PNG (encode/decode)
 * WebP (decode)

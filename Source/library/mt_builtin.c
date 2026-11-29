@@ -76,16 +76,6 @@ static WORD ogg_mask[] = {
     0x004F, 0x0067, 0x0067, 0x0053
 };
 
-/* MPEG-TS sync byte (first of 188); weak but enough with MIME */
-static WORD mpegts_mask[] = {
-    0x0047
-};
-
-/*
- * MP3/MPEG audio: frame sync 0xFFEx (top 11 bits).  No fixed second
- * byte — use mtn_Function sniffer like SVG.
- */
-
 /*
  * SVG has no fixed magic bytes (may start with whitespace, BOM, <?xml,
  * or <svg).  Built-in sniff uses mtn_Function with MaskLen 0 on the
@@ -93,7 +83,12 @@ static WORD mpegts_mask[] = {
  */
 /*
  * MPEG audio frame sync (after optional ID3v2).  Top 11 bits = 1s;
- * layer bits must not be 00 (invalid).
+ * layer bits must not be 00 (reserved).
+ *
+ * Only accept a sync at the logical start of the audio (byte 0 or
+ * immediately after ID3v2), with a tiny leading-junk window.  Scanning
+ * kilobytes of payload false-matches PNG/JPEG IDAT entropy (0xFFEx) and
+ * steals image/* away from png/jpeg.mediatype.
  */
 static ULONG
 mt_builtin_mp3_sniff(struct MTHookContext *ctx)
@@ -102,6 +97,7 @@ mt_builtin_mp3_sniff(struct MTHookContext *ctx)
     ULONG len;
     ULONG i;
     ULONG start;
+    ULONG limit;
 
     if (ctx == NULL || ctx->mthc_Buffer == NULL) {
         return FALSE;
@@ -111,6 +107,23 @@ mt_builtin_mp3_sniff(struct MTHookContext *ctx)
     if (len < 4) {
         return FALSE;
     }
+    /* Known non-MP3 magics - never claim these. */
+    if (buf[0] == 0x89 && buf[1] == 0x50) { /* PNG */
+        return FALSE;
+    }
+    if (buf[0] == 0xFF && buf[1] == 0xD8) { /* JPEG SOI */
+        return FALSE;
+    }
+    if (buf[0] == 'G' && buf[1] == 'I' && buf[2] == 'F') {
+        return FALSE;
+    }
+    if (buf[0] == 'R' && buf[1] == 'I' && buf[2] == 'F' && buf[3] == 'F') {
+        return FALSE;
+    }
+    if (buf[0] == 'O' && buf[1] == 'g' && buf[2] == 'g' && buf[3] == 'S') {
+        return FALSE;
+    }
+
     start = 0;
     if (len >= 10 && buf[0] == 'I' && buf[1] == 'D' && buf[2] == '3') {
         ULONG id3len;
@@ -121,16 +134,49 @@ mt_builtin_mp3_sniff(struct MTHookContext *ctx)
                  ((ULONG)(buf[9] & 0x7F));
         start = 10 + id3len;
         if (start + 4 > len) {
-            start = 0; /* truncated probe — still scan for sync */
+            return FALSE; /* truncated ID3 - do not hunt inside random bytes */
         }
     }
-    for (i = start; i + 1 < len && i < start + 8192; i++) {
+    /* At most 32 bytes of junk before the first frame (not 8KB of payload). */
+    limit = start + 32;
+    if (limit + 1 > len) {
+        limit = (len >= 1) ? (len - 1) : 0;
+    }
+    for (i = start; i < limit; i++) {
         if (buf[i] == 0xFF && (buf[i + 1] & 0xE0) == 0xE0) {
             /* Reject layer=00 (reserved). */
             if ((buf[i + 1] & 0x06) != 0) {
                 return TRUE;
             }
         }
+    }
+    return FALSE;
+}
+
+/*
+ * MPEG-TS: sync byte 0x47 every 188 bytes.  A 1-byte mask alone steals
+ * GIF87a/GIF89a ('G'...).  Function sniffer requires a second sync when
+ * the probe is long enough, and always rejects GIF.
+ */
+static ULONG
+mt_builtin_mpegts_sniff(struct MTHookContext *ctx)
+{
+    UBYTE *buf;
+    ULONG len;
+
+    if (ctx == NULL || ctx->mthc_Buffer == NULL) {
+        return FALSE;
+    }
+    buf = (UBYTE *)ctx->mthc_Buffer;
+    len = ctx->mthc_BufferLength;
+    if (len < 1 || buf[0] != 0x47) {
+        return FALSE;
+    }
+    if (len >= 6 && buf[1] == 'I' && buf[2] == 'F' && buf[3] == '8') {
+        return FALSE;
+    }
+    if (len >= 189) {
+        return (buf[188] == 0x47) ? TRUE : FALSE;
     }
     return FALSE;
 }
@@ -450,9 +496,11 @@ MTRegisterBuiltins(struct MediaTypesLib *mtl)
     if (MTMimeFind(mtl, "video/mp2t") == NULL) {
         mt = mt_builtin_alloc_ex("MPEG-TS Container", "mpegts",
             MAKE_ID('M','P','2','T'),
-            mpegts_mask, 1, 10, GID_MOVIE,
+            NULL, 0, 10, GID_MOVIE,
             MTI_IDENTITY | MTI_SOURCE | MTI_METADATA | MTI_CONTAINER);
         if (mt != NULL) {
+            /* MaskLen 0 + function — see mt_builtin_mpegts_sniff. */
+            mt->mtn_Function = mt_builtin_mpegts_sniff;
             ObtainSemaphore(&mtl->mtl_Token->t_Lock);
             AddHead(&mtl->mtl_Token->t_BinaryList, (struct Node *)mt);
             ReleaseSemaphore(&mtl->mtl_Token->t_Lock);
