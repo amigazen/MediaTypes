@@ -8,8 +8,6 @@
 #include <proto/intuition.h>
 #include <proto/utility.h>
 #include <proto/alib.h>
-#include <string.h>
-
 #include <intuition/classes.h>
 #include <intuition/classusr.h>
 
@@ -22,6 +20,7 @@
 #include <proto/mediatypes.h>
 #include <mediatypes/compiler.h>
 
+#include <mediatypes/mt_amiga.h>
 #include "ogg_class.h"
 
 struct Library *MediaTypesBase;
@@ -180,7 +179,7 @@ static MT_BOOPSI_DISPATCH(ogg_dispatch)
         newobj = (Object *)DoSuperMethodA(cl, obj, msg);
         if (newobj != NULL) {
             inst = INST_DATA(cl, newobj);
-            memset(inst, 0, sizeof(*inst));
+            MT_Clear(inst, sizeof(*inst));
         }
         return (ULONG)newobj;
     case OM_DISPOSE:

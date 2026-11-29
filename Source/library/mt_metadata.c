@@ -45,8 +45,7 @@
 #include <mediatypes/mt_internal.h>
 #include <mediatypes/compiler.h>
 
-#include <string.h>
-
+#include <mediatypes/mt_amiga.h>
 /*****************************************************************************/
 /* Internal helpers                                                           */
 /*****************************************************************************/
@@ -91,7 +90,7 @@ static STRPTR MTStrDup(STRPTR src)
     if (src == NULL) {
         return NULL;
     }
-    len = strlen(src) + 1;
+    len = MT_StrLen(src) + 1;
     dst = (STRPTR)AllocVec(len, MEMF_PUBLIC);
     if (dst != NULL) {
         CopyMem(src, dst, len);
@@ -220,11 +219,11 @@ MTAllocMetadata(struct MediaTypesLib *mtl, struct TagItem *attrs)
     if (strVal != NULL) {
         if (ownsData) {
             m->mm_Data   = strVal;
-            m->mm_Length = strlen(strVal) + 1;
+            m->mm_Length = MT_StrLen(strVal) + 1;
         } else {
             m->mm_Data = MTStrDup(strVal);
             if (m->mm_Data != NULL) {
-                m->mm_Length  = strlen(strVal) + 1;
+                m->mm_Length  = MT_StrLen(strVal) + 1;
                 m->mm_Flags  |= MMF_OWNS_DATA;
             }
         }
@@ -369,7 +368,7 @@ static struct MTMetadata *MTMetadataListFindNative(struct MTMetadataList *l,
     }
     for (n = l->mml_List.mlh_Head; n->mln_Succ != NULL; n = n->mln_Succ) {
         m = (struct MTMetadata *)n;
-        if (m->mm_NativeKey != NULL && strcmp(m->mm_NativeKey, key) == 0) {
+        if (m->mm_NativeKey != NULL && MT_StrCmp(m->mm_NativeKey, key) == 0) {
             return m;
         }
     }
@@ -455,7 +454,7 @@ static struct MTMetadata *MTSynthesiseFromClassicAttr(Object *o, ULONG id)
     }
     m->mm_ID     = id;
     m->mm_Type   = MMVT_STRING;
-    m->mm_Length = strlen(value) + 1;
+    m->mm_Length = MT_StrLen(value) + 1;
     m->mm_Data   = value;
     m->mm_Flags  = MMF_READONLY;
     return m;
@@ -999,7 +998,7 @@ static LONG MTWriteString(struct IFFHandle *iff, ULONG id, STRPTR s)
     if (s == NULL) {
         return 0;
     }
-    len = strlen(s) + 1;
+    len = MT_StrLen(s) + 1;
     err = PushChunk(iff, 0, id, IFFSIZE_UNKNOWN);
     if (err != 0) {
         return err;
@@ -1243,7 +1242,7 @@ MTWriteMetadataInternal(struct MediaTypesLib *mtl, Object *o, ULONG mode,
         }
     }
     if (sidecar != NULL) {
-        strncpy(path, sidecar, sizeof(path) - 1);
+        Strncpy(path, sidecar, sizeof(path) - 1);
         path[sizeof(path) - 1] = '\0';
     } else {
         STRPTR name = NULL;
@@ -1251,9 +1250,9 @@ MTWriteMetadataInternal(struct MediaTypesLib *mtl, Object *o, ULONG mode,
         if (name == NULL || name[0] == '\0') {
             return MTERROR_PARAM_INVALID;
         }
-        strncpy(path, name, sizeof(path) - 8);
+        Strncpy(path, name, sizeof(path) - 8);
         path[sizeof(path) - 8] = '\0';
-        strcat(path, ".meta");
+        Strncat(path, ".meta", sizeof(path));
     }
     return MTWriteMetadataSidecar(mtl, o, path);
 }

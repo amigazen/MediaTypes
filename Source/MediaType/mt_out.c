@@ -7,12 +7,11 @@
 #include <dos/dos.h>
 #include <proto/dos.h>
 #include <proto/exec.h>
+#include <proto/utility.h>
+#include <mediatypes/mt_amiga.h>
 #include <proto/mediatypes.h>
 #include <libraries/mediatypesclass.h>
 #include <libraries/metadataclass.h>
-#include <string.h>
-#include <stdio.h>
-
 #include "mediadtype.h"
 
 static UBYTE g_line[MTCLI_LINE_MAX];
@@ -74,45 +73,73 @@ mt_format_meta_value(struct MTMetadata *m)
     switch (m->mm_Type) {
     case MMVT_STRING:
         if (m->mm_Data != NULL) {
-            strncpy((char *)g_valBuf, (char *)m->mm_Data, MTCLI_VAL_MAX - 1);
+            Strncpy((char *)g_valBuf, (char *)m->mm_Data, MTCLI_VAL_MAX - 1);
             g_valBuf[MTCLI_VAL_MAX - 1] = '\0';
         }
         break;
     case MMVT_LONG:
         if (m->mm_Data != NULL) {
-            sprintf((char *)g_valBuf, "%lu", *((ULONG *)m->mm_Data));
+            {
+                APTR _mt_fmt_args[1];
+                _mt_fmt_args[0] = (APTR)(*((ULONG *)m->mm_Data));
+                VSNPrintf((char *)g_valBuf, sizeof(g_valBuf), "%lu", _mt_fmt_args);
+            }
         }
         break;
     case MMVT_SLONG:
         if (m->mm_Data != NULL) {
-            sprintf((char *)g_valBuf, "%ld", *((LONG *)m->mm_Data));
+            {
+                APTR _mt_fmt_args[1];
+                _mt_fmt_args[0] = (APTR)(*((LONG *)m->mm_Data));
+                VSNPrintf((char *)g_valBuf, sizeof(g_valBuf), "%ld", _mt_fmt_args);
+            }
         }
         break;
     case MMVT_RATIONAL:
         rat = (struct MTRational *)m->mm_Data;
         if (rat != NULL) {
-            sprintf((char *)g_valBuf, "%ld/%ld", rat->mr_Num, rat->mr_Den);
+            {
+                APTR _mt_fmt_args[2];
+                _mt_fmt_args[0] = (APTR)(rat->mr_Num);
+                _mt_fmt_args[1] = (APTR)(rat->mr_Den);
+                VSNPrintf((char *)g_valBuf, sizeof(g_valBuf), "%ld/%ld", _mt_fmt_args);
+            }
         }
         break;
     case MMVT_DATE:
         if (m->mm_Data != NULL) {
-            sprintf((char *)g_valBuf, "date %lu", *((ULONG *)m->mm_Data));
+            {
+                APTR _mt_fmt_args[1];
+                _mt_fmt_args[0] = (APTR)(*((ULONG *)m->mm_Data));
+                VSNPrintf((char *)g_valBuf, sizeof(g_valBuf), "date %lu", _mt_fmt_args);
+            }
         }
         break;
     case MMVT_BINARY:
-        sprintf((char *)g_valBuf, "<%lu bytes%s%s>",
-            m->mm_Length,
-            m->mm_MIME ? " " : "",
-            m->mm_MIME ? (char *)m->mm_MIME : "");
+        {
+                APTR _mt_fmt_args[3];
+                _mt_fmt_args[0] = (APTR)(m->mm_Length);
+                _mt_fmt_args[1] = (APTR)(m->mm_MIME ? " " : "");
+                _mt_fmt_args[2] = (APTR)(m->mm_MIME ? (char *)m->mm_MIME : "");
+                VSNPrintf((char *)g_valBuf, sizeof(g_valBuf), "<%lu bytes%s%s>", _mt_fmt_args);
+            }
         break;
     case MMVT_FLAGS:
         if (m->mm_Data != NULL) {
-            sprintf((char *)g_valBuf, "0x%08lx", *((ULONG *)m->mm_Data));
+            {
+                APTR _mt_fmt_args[1];
+                _mt_fmt_args[0] = (APTR)(*((ULONG *)m->mm_Data));
+                VSNPrintf((char *)g_valBuf, sizeof(g_valBuf), "0x%08lx", _mt_fmt_args);
+            }
         }
         break;
     default:
-        sprintf((char *)g_valBuf, "type %lu len %lu",
-            m->mm_Type, m->mm_Length);
+        {
+                APTR _mt_fmt_args[2];
+                _mt_fmt_args[0] = (APTR)(m->mm_Type);
+                _mt_fmt_args[1] = (APTR)(m->mm_Length);
+                VSNPrintf((char *)g_valBuf, sizeof(g_valBuf), "type %lu len %lu", _mt_fmt_args);
+            }
         break;
     }
 }
@@ -193,7 +220,11 @@ MTOutStructured(struct MTProbeResult *pr, Object *o, ULONG modes)
     if ((modes & MTMODE_VERBOSE) != 0) {
         Printf("Plugin: %s\n",
             (flags & MTNF_PLUGIN_PRESENT) ? "present" : "absent");
-        sprintf((char *)g_line, "0x%08lx", interfaces);
+        {
+                APTR _mt_fmt_args[1];
+                _mt_fmt_args[0] = (APTR)(interfaces);
+                VSNPrintf((char *)g_line, sizeof(g_line), "0x%08lx", _mt_fmt_args);
+            }
         Printf("Interfaces: %s\n", g_line);
     }
 

@@ -8,9 +8,9 @@
 #include <exec/types.h>
 #include <exec/memory.h>
 #include <proto/exec.h>
+#include <proto/utility.h>
+#include <mediatypes/mt_amiga.h>
 #include <proto/intuition.h>
-#include <string.h>
-
 #include <intuition/classes.h>
 #include <intuition/classusr.h>
 #include <libraries/mediatypes.h>
@@ -38,28 +38,28 @@ ts_stream_info(UBYTE stype, struct TsTrack *tr)
     tr->mt_Codec = stype;
     if (stype == 0x01 || stype == 0x02) {
         tr->mt_Handler = MAKE_ID('v','i','d','e');
-        strcpy(tr->mt_Mime, "video/mpeg");
+        Strncpy(tr->mt_Mime, "video/mpeg", sizeof(tr->mt_Mime));
     } else if (stype == 0x1B) {
         tr->mt_Handler = MAKE_ID('v','i','d','e');
-        strcpy(tr->mt_Mime, "video/H264");
+        Strncpy(tr->mt_Mime, "video/H264", sizeof(tr->mt_Mime));
     } else if (stype == 0x24) {
         tr->mt_Handler = MAKE_ID('v','i','d','e');
-        strcpy(tr->mt_Mime, "video/H265");
+        Strncpy(tr->mt_Mime, "video/H265", sizeof(tr->mt_Mime));
     } else if (stype == 0x03 || stype == 0x04) {
         tr->mt_Handler = MAKE_ID('s','o','u','n');
-        strcpy(tr->mt_Mime, "audio/mpeg");
+        Strncpy(tr->mt_Mime, "audio/mpeg", sizeof(tr->mt_Mime));
     } else if (stype == 0x0F) {
         tr->mt_Handler = MAKE_ID('s','o','u','n');
-        strcpy(tr->mt_Mime, "audio/aac");
+        Strncpy(tr->mt_Mime, "audio/aac", sizeof(tr->mt_Mime));
     } else if (stype == 0x11) {
         tr->mt_Handler = MAKE_ID('s','o','u','n');
-        strcpy(tr->mt_Mime, "audio/aac"); /* LATM */
+        Strncpy(tr->mt_Mime, "audio/aac", sizeof(tr->mt_Mime)); /* LATM */
     } else if (stype == 0x81) {
         tr->mt_Handler = MAKE_ID('s','o','u','n');
-        strcpy(tr->mt_Mime, "audio/ac3");
+        Strncpy(tr->mt_Mime, "audio/ac3", sizeof(tr->mt_Mime));
     } else {
         tr->mt_Handler = MAKE_ID('d','a','t','a');
-        strcpy(tr->mt_Mime, "application/octet-stream");
+        Strncpy(tr->mt_Mime, "application/octet-stream", sizeof(tr->mt_Mime));
     }
 }
 
@@ -71,7 +71,7 @@ ts_set_name(struct TsTrack *tr, ULONG index)
     int nd;
     ULONG v;
 
-    strcpy(tr->mt_Name, "pid.");
+    Strncpy(tr->mt_Name, "pid.", sizeof(tr->mt_Name));
     p = tr->mt_Name + 4;
     v = tr->mt_TrackID;
     nd = 0;
@@ -109,7 +109,7 @@ ts_add_stream(struct TsInst *inst, ULONG pid, UBYTE stype, ULONG program)
         return FALSE;
     }
     tr = &inst->mi_Tracks[inst->mi_TrackCount];
-    memset(tr, 0, sizeof(*tr));
+    MT_Clear(tr, sizeof(*tr));
     tr->mt_TrackID = pid;
     tr->mt_Program = program;
     ts_stream_info(stype, tr);
@@ -225,8 +225,8 @@ ts_parse_buffer(struct TsInst *inst, const UBYTE *buf, ULONG len)
 
     inst->mi_HavePmt = FALSE;
     npmt = 0;
-    memset(pmt_pids, 0, sizeof(pmt_pids));
-    memset(pmt_progs, 0, sizeof(pmt_progs));
+    MT_Clear(pmt_pids, sizeof(pmt_pids));
+    MT_Clear(pmt_progs, sizeof(pmt_progs));
 
     /* Align to sync */
     off = 0;
@@ -450,7 +450,7 @@ MpegtsEnsureParsed(Object *obj, struct TsInst *inst)
         }
         inst->mi_TrackCount = 0;
         inst->mi_HavePmt = FALSE;
-        memset(inst->mi_Tracks, 0, sizeof(struct TsTrack) * TS_MAX_TRACKS);
+        MT_Clear(inst->mi_Tracks, sizeof(struct TsTrack) * TS_MAX_TRACKS);
     }
 
     if (!ts_spool_from_source(inst, src)) {
@@ -480,5 +480,5 @@ MpegtsFreeInst(struct TsInst *inst)
         inst->mi_Spool = NULL;
     }
     inst->mi_TrackCount = 0;
-    memset(&inst->mi_Handle, 0, sizeof(inst->mi_Handle));
+    MT_Clear(&inst->mi_Handle, sizeof(inst->mi_Handle));
 }

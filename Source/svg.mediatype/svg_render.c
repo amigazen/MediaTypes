@@ -32,10 +32,9 @@
 #include <devices/timer.h>
 #include <proto/exec.h>
 #include <proto/utility.h>
+#include <mediatypes/mt_amiga.h>
 #include <proto/dos.h>
 #include <proto/lowlevel.h>
-
-#include <string.h>
 
 #include <libraries/mediatypes.h>
 #include "svg_render.h"
@@ -120,7 +119,7 @@ struct Library *LowLevelBase = NULL;
  */
 struct Matrix
 {  LONG a,b,c,d,e,f;
-};
+}
 
 /* Local raster point type.  vrastport.h used to provide Point32, but
  * the renderer no longer links vrastport; keep this small geometry
@@ -298,7 +297,7 @@ struct Decoder
     * once per render based on the CPU benchmark and the document
     * complexity. */
    USHORT quality;
-};
+}
 
 /*--------------------------------------------------------------------*/
 /* Optional debug                                                     */
@@ -1972,7 +1971,7 @@ static WORD Parsepoints(struct Decoder *dec, struct Matrix *M, UBYTE *str,
          if(newcap>POLY_MAX_VERTS) newcap=POLY_MAX_VERTS;
          npts=(struct Point32 *)AllocPooled(dec->pool,sizeof(struct Point32)*newcap);
          if(!npts) break;
-         memcpy(npts,pts,sizeof(struct Point32)*count);
+         CopyMem(pts, npts, sizeof(struct Point32)*count);
          /* Old pts leaks until pool delete - acceptable. */
          pts=npts;
          capacity=newcap;
@@ -2107,7 +2106,7 @@ static void Pathemitpt_raster(struct Pathemit *pe, LONG rx, LONG ry)
       if(newcap>POLY_MAX_VERTS || newcap<0) newcap=POLY_MAX_VERTS;
       npts=(struct Point32 *)AllocPooled(pe->dec->pool,sizeof(struct Point32)*newcap);
       if(!npts) return;
-      memcpy(npts,pe->pts,sizeof(struct Point32)*pe->count);
+      CopyMem(pe->pts, npts, sizeof(struct Point32)*pe->count);
       pe->pts=npts;
       pe->capacity=newcap;
    }
@@ -3032,7 +3031,7 @@ static struct Gradient *Gradparse(struct Decoder *dec, struct XmlNode *node)
    if(!node) return NULL;
    g=(struct Gradient *)AllocPooled(dec->pool,sizeof(*g));
    if(!g) return NULL;
-   memset(g,0,sizeof(*g));
+   MT_Clear(g, sizeof(*g));
    g->type   = XmlNameIs(node,"radialGradient") ? GRAD_TYPE_RADIAL : GRAD_TYPE_LINEAR;
    /* SVG 1.1 13.2.1: default gradientUnits is "objectBoundingBox", NOT
     * userSpaceOnUse.  The 0x10000 / 0x8000 defaults below describe the
@@ -4448,7 +4447,7 @@ LONG SvgRasterizeRGB24(UBYTE *xml, LONG xml_len,
    /* Initialise to white - SVG has no background by default and
     * white is what every Inkscape / Wikimedia file expects to see
     * through the unpainted parts of an icon. */
-   memset(dec->chunky,0xff,(size_t)dec->chunkybpr*(size_t)bmh);
+   MT_Set(dec->chunky, (ULONG)dec->chunkybpr * (ULONG)bmh, 0xff);
 
    /* Pick the adaptive rendering quality tier now that we know the
     * document geometry (bmw/bmh, gradient population in the id

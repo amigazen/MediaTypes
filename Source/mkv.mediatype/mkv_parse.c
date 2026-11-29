@@ -8,9 +8,9 @@
 #include <exec/types.h>
 #include <exec/memory.h>
 #include <proto/exec.h>
+#include <proto/utility.h>
+#include <mediatypes/mt_amiga.h>
 #include <proto/intuition.h>
-#include <string.h>
-
 #include <intuition/classes.h>
 #include <intuition/classusr.h>
 #include <libraries/mediatypes.h>
@@ -127,29 +127,29 @@ static VOID
 mkv_set_mime(struct MkvTrack *tr)
 {
     if (tr->mt_Handler == MAKE_ID('v','i','d','e')) {
-        if (strncmp(tr->mt_CodecId, "V_VP8", 5) == 0) {
-            strcpy(tr->mt_Mime, "video/VP8");
-        } else if (strncmp(tr->mt_CodecId, "V_VP9", 5) == 0) {
-            strcpy(tr->mt_Mime, "video/VP9");
-        } else if (strncmp(tr->mt_CodecId, "V_AV1", 5) == 0) {
-            strcpy(tr->mt_Mime, "video/AV1");
-        } else if (strncmp(tr->mt_CodecId, "V_MPEG4/ISO/AVC", 15) == 0) {
-            strcpy(tr->mt_Mime, "video/H264");
-        } else if (strncmp(tr->mt_CodecId, "V_MPEGH/ISO/HEVC", 16) == 0) {
-            strcpy(tr->mt_Mime, "video/H265");
+        if (MT_StrNCmp(tr->mt_CodecId, "V_VP8", 5) == 0) {
+            Strncpy(tr->mt_Mime, "video/VP8", sizeof(tr->mt_Mime));
+        } else if (MT_StrNCmp(tr->mt_CodecId, "V_VP9", 5) == 0) {
+            Strncpy(tr->mt_Mime, "video/VP9", sizeof(tr->mt_Mime));
+        } else if (MT_StrNCmp(tr->mt_CodecId, "V_AV1", 5) == 0) {
+            Strncpy(tr->mt_Mime, "video/AV1", sizeof(tr->mt_Mime));
+        } else if (MT_StrNCmp(tr->mt_CodecId, "V_MPEG4/ISO/AVC", 15) == 0) {
+            Strncpy(tr->mt_Mime, "video/H264", sizeof(tr->mt_Mime));
+        } else if (MT_StrNCmp(tr->mt_CodecId, "V_MPEGH/ISO/HEVC", 16) == 0) {
+            Strncpy(tr->mt_Mime, "video/H265", sizeof(tr->mt_Mime));
         } else {
-            strcpy(tr->mt_Mime, "video/x-matroska");
+            Strncpy(tr->mt_Mime, "video/x-matroska", sizeof(tr->mt_Mime));
         }
     } else if (tr->mt_Handler == MAKE_ID('s','o','u','n')) {
-        if (strncmp(tr->mt_CodecId, "A_OPUS", 6) == 0) {
-            strcpy(tr->mt_Mime, "audio/opus");
-        } else if (strncmp(tr->mt_CodecId, "A_VORBIS", 8) == 0) {
-            strcpy(tr->mt_Mime, "audio/vorbis");
+        if (MT_StrNCmp(tr->mt_CodecId, "A_OPUS", 6) == 0) {
+            Strncpy(tr->mt_Mime, "audio/opus", sizeof(tr->mt_Mime));
+        } else if (MT_StrNCmp(tr->mt_CodecId, "A_VORBIS", 8) == 0) {
+            Strncpy(tr->mt_Mime, "audio/vorbis", sizeof(tr->mt_Mime));
         } else {
-            strcpy(tr->mt_Mime, "audio/x-matroska");
+            Strncpy(tr->mt_Mime, "audio/x-matroska", sizeof(tr->mt_Mime));
         }
     } else {
-        strcpy(tr->mt_Mime, "application/x-matroska");
+        Strncpy(tr->mt_Mime, "application/x-matroska", sizeof(tr->mt_Mime));
     }
 }
 
@@ -162,7 +162,7 @@ mkv_set_name(struct MkvTrack *tr, ULONG index)
     ULONG v;
     ULONG i;
 
-    strcpy(tr->mt_Name, "track.");
+    Strncpy(tr->mt_Name, "track.", sizeof(tr->mt_Name));
     p = tr->mt_Name + 6;
     v = index;
     nd = 0;
@@ -205,7 +205,7 @@ mkv_parse_track_entry(const UBYTE *data, ULONG len, struct MkvInst *inst)
         return;
     }
     tr = &inst->mi_Tracks[inst->mi_TrackCount];
-    memset(tr, 0, sizeof(*tr));
+    MT_Clear(tr, sizeof(*tr));
 
     off = 0;
     while (off + 2 <= len) {
@@ -516,7 +516,7 @@ MkvEnsureParsed(Object *obj, struct MkvInst *inst)
         }
         inst->mi_TrackCount = 0;
         inst->mi_HaveTracks = FALSE;
-        memset(inst->mi_Tracks, 0, sizeof(struct MkvTrack) * MKV_MAX_TRACKS);
+        MT_Clear(inst->mi_Tracks, sizeof(struct MkvTrack) * MKV_MAX_TRACKS);
     }
 
     if (!mkv_spool_from_source(inst, src)) {
@@ -546,5 +546,5 @@ MkvFreeInst(struct MkvInst *inst)
         inst->mi_Spool = NULL;
     }
     inst->mi_TrackCount = 0;
-    memset(&inst->mi_Handle, 0, sizeof(inst->mi_Handle));
+    MT_Clear(&inst->mi_Handle, sizeof(inst->mi_Handle));
 }

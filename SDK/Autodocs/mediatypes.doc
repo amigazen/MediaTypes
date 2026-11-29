@@ -5,11 +5,14 @@ mediatypes.library/AbortMTJob
 mediatypes.library/AbortMTLoad
 mediatypes.library/AddMTMimeAlias
 mediatypes.library/AddMTObject
+mediatypes.library/AllocMTMetadataA
 mediatypes.library/ConsumeMTSource
+mediatypes.library/ConvertMTPictureA
 mediatypes.library/CopyMTMethods
 mediatypes.library/CopyMTTriggerMethods
 mediatypes.library/CreateMTBufferA
 mediatypes.library/CreateMTSourceA
+mediatypes.library/DisposeMTMetadata
 mediatypes.library/DisposeMTObject
 mediatypes.library/DisposeMTSource
 mediatypes.library/DoMTAsyncLayout
@@ -17,23 +20,47 @@ mediatypes.library/DoMTDomainA
 mediatypes.library/DoMTMethodA
 mediatypes.library/DrawMTImageA
 mediatypes.library/DrawMTObjectA
+mediatypes.library/EndMTMetadataIteration
+mediatypes.library/EnumerateMTConversionsA
+mediatypes.library/EnumerateMTFormatsA
 mediatypes.library/ExamineMT
+mediatypes.library/ExtractMTMetadata
 mediatypes.library/FindMediaTypeByMIMEA
+mediatypes.library/FindMTConversionPathA
 mediatypes.library/FindMTMethod
 mediatypes.library/FindMTToolNodeA
 mediatypes.library/FindMTTriggerMethod
 mediatypes.library/FlushMTData
+mediatypes.library/FreeMediaTypeList
+mediatypes.library/FreeMTConversionList
+mediatypes.library/FreeMTConversionPath
+mediatypes.library/FreeMTFormatList
+mediatypes.library/FreeMTJob
+mediatypes.library/FreeMTMetadataList
 mediatypes.library/FreeMTMethods
 mediatypes.library/GetMTAttrsA
+mediatypes.library/GetMTContainerInfoA
+mediatypes.library/GetMTCoverArtA
 mediatypes.library/GetMTEvent
+mediatypes.library/GetMTInterfaceA
+mediatypes.library/GetMTLastError
+mediatypes.library/GetMTMetadataA
 mediatypes.library/GetMTMethods
+mediatypes.library/GetMTRawMetadataA
 mediatypes.library/GetMTString
 mediatypes.library/GetMTTriggerMethodDataFlags
 mediatypes.library/GetMTTriggerMethods
+mediatypes.library/GotoMTFrame
 mediatypes.library/GrantMTBuffer
 mediatypes.library/LaunchMTToolA
+mediatypes.library/ListMediaTypesA
+mediatypes.library/ListMTMetadataA
 mediatypes.library/LockMediaType
+mediatypes.library/MediaTypeHasInterface
+mediatypes.library/MTCanConvertA
 mediatypes.library/NewMTObjectA
+mediatypes.library/NewMTSubstreamObjectA
+mediatypes.library/NextMTMetadata
 mediatypes.library/ObtainMediaTypeA
 mediatypes.library/ObtainMTDrawInfoA
 mediatypes.library/ObtainMTImageA
@@ -41,10 +68,13 @@ mediatypes.library/ObtainMTLibraryInfo
 mediatypes.library/ObtainMTThumbnailA
 mediatypes.library/PeekMTSource
 mediatypes.library/PrintMTObjectA
+mediatypes.library/PulseMTAnimations
 mediatypes.library/PurgeMTMemoryA
 mediatypes.library/PushMTBuffer
 mediatypes.library/PushMTData
+mediatypes.library/ReadMTMetadataSidecar
 mediatypes.library/RefreshMTObjectA
+mediatypes.library/RegisterMTAnimation
 mediatypes.library/ReleaseMediaType
 mediatypes.library/ReleaseMTBuffer
 mediatypes.library/ReleaseMTDrawInfo
@@ -54,31 +84,56 @@ mediatypes.library/ReplyMTEvent
 mediatypes.library/RetainMTBuffer
 mediatypes.library/SaveMTObjectA
 mediatypes.library/SetMTAttrsA
+mediatypes.library/SetMTImageGeometryA
 mediatypes.library/SetMTMemoryBudgetA
+mediatypes.library/SetMTMetadataA
+mediatypes.library/SetMTRawMetadataA
 mediatypes.library/SniffMediaTypeA
 mediatypes.library/StartMTDragSelect
 mediatypes.library/SubmitMTJobA
 mediatypes.library/UnlockMediaType
+mediatypes.library/UnregisterMTAnimation
 mediatypes.library/WaitMTSource
-mediatypes.library/WrapDTObject
+mediatypes.library/WrapDTObjectA
+mediatypes.library/WriteMTImageRowsA
+mediatypes.library/WriteMTMetadata
 
 
 mediatypes.library/--background--             mediatypes.library/--background--
 
     PURPOSE
-        mediatypes.library is the AmigaOS 3.2 media-type system: a
-        superset of datatypes.library designed for high-performance
-        streaming decode, zero-copy buffer passing, progressive
-        rendering, and safe ownership transfer between tasks.
+        mediatypes.library is a modern Amiga media framework: a next-
+        generation replacement for classic datatypes.library.  It keeps
+        the Amiga sniff → open → use model while applying lessons from
+        networked progressive media, modular codecs, and shared-memory
+        OS constraints.
 
-        First-class clients include web browsers, editors, converters,
-        quick viewers, and media library / cataloger apps (iTunes,
-        MediaMonkey, iPhoto-class): identify files, extract normalised
-        metadata for a catalog database, and obtain thumbnails / cover
-        art without full playback.
+        Benefits over classic datatypes:
+          * Modular .mediatype plugins — ship and update formats without
+            rebuilding the library core.
+          * Progressive loading from streaming sources — pictures and
+            sound appear before the whole file is on disk.
+          * Zero-copy shared buffers and grants — hosts and plugins pass
+            media without thrashing Chip/Fast memory.
+          * Async decode jobs with coalesced events — browsers and
+            viewers stay responsive on 68k.
+          * Runtime interfaces (picture, soundtrack, metadata, …) —
+            formats advertise capabilities without a deep inheritance
+            tree of domain roots.
+          * Clear separation from playback — catalog, convert, thumb,
+            and simple preview live here; clocked multiplex A/V belongs
+            in fastforward.library.
 
-        Synchronised multimedia playback (demux, clock, AHI, video sink)
-        is the job of fastforward.library, not mediatypes.library.
+        First-class clients include web browsers (AWebGo), editors,
+        converters, quick viewers, and media library / cataloger apps:
+        identify files, extract normalised metadata, and obtain
+        thumbnails / cover art without full playback.
+
+        Domain roots (BOOPSI class names) include picture.mediatype,
+        soundtrack.mediatype (PCM / compressed audio), music.mediatype
+        (MIDI / modules), container.mediatype (archives and multiplex),
+        document.mediatype, and filter.mediatype.  Waveform audio such
+        as MP3 uses soundtrack + MTIID_SOUNDTRACK / MTPcm — not music.
 
         Priorities (normative):
           1. Performance (contiguous I/O, parallel jobs, shared surfaces,
@@ -98,7 +153,8 @@ mediatypes.library/--background--             mediatypes.library/--background--
           Doc/mediatypes-aweb.md
           Doc/mediatypes-catalog.md
           Doc/mediatypes-domains.md
-          Source/Doc/mediatype_class.doc
+          Doc/mediatypes-containers.md
+          SDK/Autodocs/mediatype_cl.doc
 
     COMPATIBILITY
         Every public datatypes.library function has an MT-named twin with
@@ -115,12 +171,17 @@ mediatypes.library/--background--             mediatypes.library/--background--
 
     DESCRIPTORS
         Same FORM DTYP files DTDesc produces.  Optional extension chunks
-        MIME, MTCA, MTCL, MTPR are ignored by classic datatypes.library.
-        Search paths: DEVS:MediaTypes and DEVS:DataTypes.
+        MIME, MTCA, MTCL, MTPR, MTIF are ignored by classic
+        datatypes.library.  Search paths: DEVS:MediaTypes and
+        DEVS:DataTypes.
 
     PLUGINS
         Format support lives in LIBS:MediaTypes/#?.mediatype class
         libraries (ObtainEngine at -30, ObtainMTClassInfo at -36).
+        Shipped picture codecs include png, jpeg, gif, webp, svg;
+        soundtrack includes mp3 (mpega.library); multiplex containers
+        include mp4, mkv, ogg, mpegts (enumerate tracks; demux clocks
+        deferred to FastForward).
 
     PLATFORM
         68k AmigaOS 3.2 (SAS/C).  AmigaOS 4.1 runs the 68k binary under
@@ -397,8 +458,14 @@ mediatypes.library/SubmitMTJobA                 mediatypes.library/SubmitMTJobA
         to MTJA_ReplyPort (coalesced).
 
     NOTES
+        MTJA_Sync TRUE  — blocks until decode finishes (tests, simple
+        tools).  MTJA_Sync FALSE — returns immediately; client must
+        supply MTJA_ReplyPort, drain GetMTEvent, and call FreeMTJob only
+        after MTEV_COMPLETE or MTEV_ERROR (or after AbortMTJob settles).
+
         Visible jobs get priority boost.  Multiple jobs run in parallel
-        (configurable).  Replaces AWeb's single AOAPP_Semaphore decode.
+        (bounded worker pool).  MTJA_PlayMode may register multi-frame
+        GIF autoplay; hosts advance frames with PulseMTAnimations.
 
 
 
@@ -1005,10 +1072,11 @@ mediatypes.library/StartMTDragSelect       mediatypes.library/StartMTDragSelect
         StartMTDragSelect -- Drag select (≡ StartDragSelect)
 
     SYNOPSIS
-        result = StartMTDragSelect(o)
-        D0                         A0
+        result = StartMTDragSelect(o, w, gpi)
+        D0                         A0 A1 A2
 
-        ULONG StartMTDragSelect(Object *o);
+        LONG StartMTDragSelect(Object *o, struct Window *w,
+                               struct gpInput *gpi);
 
 
 
@@ -1053,17 +1121,622 @@ mediatypes.library/SniffMediaTypeA           mediatypes.library/SniffMediaTypeA
 
 
 
-mediatypes.library/WrapDTObject                 mediatypes.library/WrapDTObject
+mediatypes.library/WrapDTObjectA               mediatypes.library/WrapDTObjectA
 
     NAME
-        WrapDTObject -- Wrap existing datatype object
+        WrapDTObjectA -- Wrap existing datatype object
 
     SYNOPSIS
-        obj = WrapDTObject(dtobj, attrs)
-        D0                 A0     A1
+        obj = WrapDTObjectA(dtobj, attrs)
+        D0                  A0     A1
 
-        Object *WrapDTObject(Object *dtobj, struct TagItem *attrs);
+        Object *WrapDTObjectA(Object *dtobj, struct TagItem *attrs);
 
     FUNCTION
         Returns a mediatypes object that owns or references dtobj per
         tags.  Used by legacyDTWrapper and migration helpers.
+
+
+
+mediatypes.library/GetMTContainerInfoA     mediatypes.library/GetMTContainerInfoA
+
+    NAME
+        GetMTContainerInfoA -- Query container member / track info (V51)
+
+    SYNOPSIS
+        result = GetMTContainerInfoA(o, attrs)
+        D0                           A0 A1
+
+        LONG GetMTContainerInfoA(Object *o, struct TagItem *attrs);
+
+    FUNCTION
+        Fills MCTA_* tags for a container object: count via
+        MTA_ContainerCount, and per-index path/MIME/size/track fields
+        (MCTA_StreamIndex, MCTA_Path, MCTA_Mime, MCTA_HandlerType,
+        MCTA_Codec, geometry, timescale, duration, …).
+
+        Multiplex plugins (mp4/mkv/ogg/mpegts) set MCHF_ELEMENTARY —
+        they enumerate tracks for catalog; demux clocks stay in
+        fastforward.library.
+
+    SEE ALSO
+        NewMTSubstreamObjectA, Doc/mediatypes-containers.md
+        libraries/containerclass.h
+
+
+
+mediatypes.library/NewMTSubstreamObjectA   mediatypes.library/NewMTSubstreamObjectA
+
+    NAME
+        NewMTSubstreamObjectA -- Open a container child object (V51)
+
+    SYNOPSIS
+        obj = NewMTSubstreamObjectA(container, index, attrs)
+        D0                          A0         D0     A1
+
+        Object *NewMTSubstreamObjectA(Object *container, ULONG index,
+                                      struct TagItem *attrs);
+
+    FUNCTION
+        Materialises member/track `index` as a new media object.  How
+        children are created depends on mch_Flags:
+          MCHF_BYTE_WINDOW — MTSource subwindow (offset/length)
+          MCHF_FILTER_FEED — filter.mediatype then child
+          MCHF_ELEMENTARY  — multiplex elementary; may return NULL until
+                             FastForward owns demux
+          MCHF_EXTERNAL    — URL/path via resource attrs
+
+    RESULT
+        Child Object or NULL.
+
+
+
+mediatypes.library/GetMTLastError             mediatypes.library/GetMTLastError
+
+    NAME
+        GetMTLastError -- Fetch last library/plugin error info
+
+    SYNOPSIS
+        result = GetMTLastError(info)
+        D0                      A0
+
+        LONG GetMTLastError(struct MTErrorInfo *info);
+
+    FUNCTION
+        Copies the calling task's last MediaTypes error into *info
+        (code, optional message).  Useful after NULL returns from
+        NewMTObjectA / SubmitMTJobA / convert LVOs.
+
+
+
+mediatypes.library/AllocMTMetadataA         mediatypes.library/AllocMTMetadataA
+
+    NAME
+        AllocMTMetadataA -- Allocate an MTMetadata entry
+
+    SYNOPSIS
+        entry = AllocMTMetadataA(attrs)
+        D0                       A0
+
+        struct MTMetadata *AllocMTMetadataA(struct TagItem *attrs);
+
+    SEE ALSO
+        DisposeMTMetadata, SetMTMetadataA, Doc/mediatypes-catalog.md
+
+
+
+mediatypes.library/DisposeMTMetadata       mediatypes.library/DisposeMTMetadata
+
+    NAME
+        DisposeMTMetadata -- Free an MTMetadata entry
+
+    SYNOPSIS
+        DisposeMTMetadata(entry)
+                          A0
+
+        VOID DisposeMTMetadata(struct MTMetadata *entry);
+
+
+
+mediatypes.library/GetMTMetadataA             mediatypes.library/GetMTMetadataA
+
+    NAME
+        GetMTMetadataA -- Get normalised metadata by id
+
+    SYNOPSIS
+        entry = GetMTMetadataA(o, id, attrs)
+        D0                     A0 D0  A1
+
+        struct MTMetadata *GetMTMetadataA(Object *o, ULONG id,
+                                          struct TagItem *attrs);
+
+    FUNCTION
+        Returns a retained/owned entry for a normalised MMD_* id, or
+        NULL.  Prefer ExtractMTMetadata for bulk catalog scans.
+
+
+
+mediatypes.library/SetMTMetadataA             mediatypes.library/SetMTMetadataA
+
+    NAME
+        SetMTMetadataA -- Set normalised metadata entry
+
+    SYNOPSIS
+        result = SetMTMetadataA(o, entry, attrs)
+        D0                      A0 A1     A2
+
+        LONG SetMTMetadataA(Object *o, struct MTMetadata *entry,
+                            struct TagItem *attrs);
+
+
+
+mediatypes.library/ListMTMetadataA           mediatypes.library/ListMTMetadataA
+
+    NAME
+        ListMTMetadataA -- Snapshot metadata list
+
+    SYNOPSIS
+        list = ListMTMetadataA(o, attrs)
+        D0                     A0 A1
+
+        struct List *ListMTMetadataA(Object *o, struct TagItem *attrs);
+
+    NOTES
+        Free with FreeMTMetadataList.
+
+
+
+mediatypes.library/FreeMTMetadataList       mediatypes.library/FreeMTMetadataList
+
+    NAME
+        FreeMTMetadataList -- Free ListMTMetadataA result
+
+    SYNOPSIS
+        FreeMTMetadataList(list)
+                           A0
+
+        VOID FreeMTMetadataList(struct List *list);
+
+
+
+mediatypes.library/NextMTMetadata             mediatypes.library/NextMTMetadata
+
+    NAME
+        NextMTMetadata -- Iterate metadata entries
+
+    SYNOPSIS
+        entry = NextMTMetadata(o, iter)
+        D0                     A0 A1
+
+        struct MTMetadata *NextMTMetadata(Object *o,
+                                          struct MTMetadataIterator *iter);
+
+    NOTES
+        Call EndMTMetadataIteration when finished.
+
+
+
+mediatypes.library/EndMTMetadataIteration mediatypes.library/EndMTMetadataIteration
+
+    NAME
+        EndMTMetadataIteration -- Finish metadata iteration
+
+    SYNOPSIS
+        EndMTMetadataIteration(iter)
+                               A0
+
+        VOID EndMTMetadataIteration(struct MTMetadataIterator *iter);
+
+
+
+mediatypes.library/GetMTRawMetadataA       mediatypes.library/GetMTRawMetadataA
+
+    NAME
+        GetMTRawMetadataA -- Get raw/format-native metadata by key
+
+    SYNOPSIS
+        entry = GetMTRawMetadataA(o, key, attrs)
+        D0                        A0 A1   A2
+
+        struct MTMetadata *GetMTRawMetadataA(Object *o, STRPTR key,
+                                             struct TagItem *attrs);
+
+
+
+mediatypes.library/SetMTRawMetadataA       mediatypes.library/SetMTRawMetadataA
+
+    NAME
+        SetMTRawMetadataA -- Set raw/format-native metadata by key
+
+    SYNOPSIS
+        result = SetMTRawMetadataA(o, key, entry, attrs)
+        D0                         A0 A1   A2     A3
+
+        LONG SetMTRawMetadataA(Object *o, STRPTR key,
+                               struct MTMetadata *entry,
+                               struct TagItem *attrs);
+
+
+
+mediatypes.library/GetMTCoverArtA             mediatypes.library/GetMTCoverArtA
+
+    NAME
+        GetMTCoverArtA -- Embedded cover / art metadata
+
+    SYNOPSIS
+        entry = GetMTCoverArtA(o, index, attrs)
+        D0                     A0 D0     A1
+
+        struct MTMetadata *GetMTCoverArtA(Object *o, ULONG index,
+                                          struct TagItem *attrs);
+
+    FUNCTION
+        Returns cover-art metadata (often pointing at image bytes).
+        ObtainMTThumbnailA prefers this path when building thumbs.
+
+
+
+mediatypes.library/ExtractMTMetadata       mediatypes.library/ExtractMTMetadata
+
+    NAME
+        ExtractMTMetadata -- Extract / refresh catalog metadata
+
+    SYNOPSIS
+        result = ExtractMTMetadata(o, flags, task, bit)
+        D0                         A0 D0     A1    D1
+
+        LONG ExtractMTMetadata(Object *o, ULONG flags,
+                               struct Task *task, ULONG bit);
+
+    FUNCTION
+        Runs (or signals) metadata extraction for library scanners.
+        Optional task/bit for async completion signalling.
+
+
+
+mediatypes.library/WriteMTMetadata           mediatypes.library/WriteMTMetadata
+
+    NAME
+        WriteMTMetadata -- Persist metadata to object / sidecar
+
+    SYNOPSIS
+        result = WriteMTMetadata(o, mode, sidecar)
+        D0                       A0 D0    A1
+
+        LONG WriteMTMetadata(Object *o, ULONG mode, STRPTR sidecar);
+
+
+
+mediatypes.library/ReadMTMetadataSidecar   mediatypes.library/ReadMTMetadataSidecar
+
+    NAME
+        ReadMTMetadataSidecar -- Load sidecar metadata file
+
+    SYNOPSIS
+        result = ReadMTMetadataSidecar(o, path)
+        D0                             A0 A1
+
+        LONG ReadMTMetadataSidecar(Object *o, STRPTR path);
+
+
+
+mediatypes.library/SetMTImageGeometryA     mediatypes.library/SetMTImageGeometryA
+
+    NAME
+        SetMTImageGeometryA -- Set master image size / pixel format
+
+    SYNOPSIS
+        result = SetMTImageGeometryA(img, w, h, fmt)
+        D0                           A0   D0 D1 D2
+
+        LONG SetMTImageGeometryA(struct MTImage *img, ULONG w, ULONG h,
+                                 ULONG fmt);
+
+    FUNCTION
+        Used by picture codecs before WriteMTImageRowsA to allocate /
+        resize the master.  fmt is MTPF_*.
+
+
+
+mediatypes.library/WriteMTImageRowsA       mediatypes.library/WriteMTImageRowsA
+
+    NAME
+        WriteMTImageRowsA -- Write decoded row range into MTImage
+
+    SYNOPSIS
+        result = WriteMTImageRowsA(img, y0, y1, rows, bytesPerRow)
+        D0                         A0   D0  D1  A1    D2
+
+        LONG WriteMTImageRowsA(struct MTImage *img, ULONG y0, ULONG y1,
+                               APTR rows, ULONG bytesPerRow);
+
+    FUNCTION
+        Hot data-plane write for decoder workers.  Advances ready-row
+        progress and may coalesce MTEV_ROWS for the owning job.
+
+
+
+mediatypes.library/ListMediaTypesA           mediatypes.library/ListMediaTypesA
+
+    NAME
+        ListMediaTypesA -- Enumerate registered MediaTypes (V51)
+
+    SYNOPSIS
+        list = ListMediaTypesA(attrs)
+        D0                     A0
+
+        struct List *ListMediaTypesA(struct TagItem *attrs);
+
+    FUNCTION
+        Returns a list of MTTypeNode filtered by ANDed tags:
+          MTLT_Interface / MTLT_InterfaceMask — MTIID_* (e.g. PICTURE)
+          MTLT_GroupID — GID_*
+          MTLT_Method / MTLT_MIME — MTCA method / write MIME
+
+        Does not require instantiating objects.  Prefer MTIF descriptor
+        chunks when present.
+
+    NOTES
+        Free with FreeMediaTypeList.  AWebGo probes
+        ListMediaTypes(MTLT_Interface, MTIID_PICTURE, …) before routing
+        image MIME through mediatypes.
+
+    SEE ALSO
+        MediaTypeHasInterface, GetMTInterfaceA, libraries/mtinterface.h
+
+
+
+mediatypes.library/FreeMediaTypeList       mediatypes.library/FreeMediaTypeList
+
+    NAME
+        FreeMediaTypeList -- Free ListMediaTypesA result
+
+    SYNOPSIS
+        FreeMediaTypeList(list)
+                          A0
+
+        VOID FreeMediaTypeList(struct List *list);
+
+
+
+mediatypes.library/GetMTInterfaceA           mediatypes.library/GetMTInterfaceA
+
+    NAME
+        GetMTInterfaceA -- Obtain a runtime interface table
+
+    SYNOPSIS
+        iface = GetMTInterfaceA(o, iid, attrs)
+        D0                      A0 D0   A1
+
+        struct MTInterface *GetMTInterfaceA(Object *o, ULONG iid,
+                                            struct TagItem *attrs);
+
+    FUNCTION
+        Sends MTM_GETINTERFACE.  Native class tables (MIFF_NATIVE) win;
+        otherwise the library may synthesise an adapter (MIFF_ADAPTER)
+        from generic machinery.  Tags: MTIT_Version, MTIT_NativeOnly.
+
+        Important iids: MTIID_PICTURE, MTIID_DECODER, MTIID_METADATA,
+        MTIID_ENGINE, MTIID_SEGMENTS, MTIID_SOUNDTRACK.
+
+    NOTES
+        Pointer valid for the life of the object; caller does not free.
+
+
+
+mediatypes.library/MediaTypeHasInterface   mediatypes.library/MediaTypeHasInterface
+
+    NAME
+        MediaTypeHasInterface -- Query interface without NewObject
+
+    SYNOPSIS
+        ver = MediaTypeHasInterface(mt, iid)
+        D0                          A0  D0
+
+        ULONG MediaTypeHasInterface(struct MediaType *mt, ULONG iid);
+
+    RESULT
+        Highest offered interface version, or 0 if absent.
+
+
+
+mediatypes.library/FreeMTJob                   mediatypes.library/FreeMTJob
+
+    NAME
+        FreeMTJob -- Free a finished async job
+
+    SYNOPSIS
+        FreeMTJob(job)
+                  A0
+
+        VOID FreeMTJob(struct MTJob *job);
+
+    FUNCTION
+        Releases job resources after MTEV_COMPLETE / MTEV_ERROR (or a
+        settled AbortMTJob).  Do not free while the worker still owns
+        the decoder session.
+
+
+
+mediatypes.library/EnumerateMTFormatsA     mediatypes.library/EnumerateMTFormatsA
+
+    NAME
+        EnumerateMTFormatsA -- List convertible / known formats
+
+    SYNOPSIS
+        list = EnumerateMTFormatsA(attrs)
+        D0                         A0
+
+        struct List *EnumerateMTFormatsA(struct TagItem *attrs);
+
+    NOTES
+        Free with FreeMTFormatList.  See libraries/conversionclass.h.
+
+
+
+mediatypes.library/FreeMTFormatList         mediatypes.library/FreeMTFormatList
+
+    NAME
+        FreeMTFormatList -- Free EnumerateMTFormatsA result
+
+    SYNOPSIS
+        FreeMTFormatList(list)
+                         A0
+
+        VOID FreeMTFormatList(struct List *list);
+
+
+
+mediatypes.library/EnumerateMTConversionsA mediatypes.library/EnumerateMTConversionsA
+
+    NAME
+        EnumerateMTConversionsA -- List advertised conversion edges
+
+    SYNOPSIS
+        list = EnumerateMTConversionsA(attrs)
+        D0                             A0
+
+        struct List *EnumerateMTConversionsA(struct TagItem *attrs);
+
+    NOTES
+        Free with FreeMTConversionList.
+
+
+
+mediatypes.library/FreeMTConversionList   mediatypes.library/FreeMTConversionList
+
+    NAME
+        FreeMTConversionList -- Free EnumerateMTConversionsA result
+
+    SYNOPSIS
+        FreeMTConversionList(list)
+                             A0
+
+        VOID FreeMTConversionList(struct List *list);
+
+
+
+mediatypes.library/FindMTConversionPathA   mediatypes.library/FindMTConversionPathA
+
+    NAME
+        FindMTConversionPathA -- Find a conversion path between MIMEs
+
+    SYNOPSIS
+        path = FindMTConversionPathA(attrs)
+        D0                           A0
+
+        struct MTConversionPath *FindMTConversionPathA(
+            struct TagItem *attrs);
+
+    NOTES
+        Free with FreeMTConversionPath.
+
+
+
+mediatypes.library/FreeMTConversionPath   mediatypes.library/FreeMTConversionPath
+
+    NAME
+        FreeMTConversionPath -- Free FindMTConversionPathA result
+
+    SYNOPSIS
+        FreeMTConversionPath(path)
+                             A0
+
+        VOID FreeMTConversionPath(struct MTConversionPath *path);
+
+
+
+mediatypes.library/MTCanConvertA               mediatypes.library/MTCanConvertA
+
+    NAME
+        MTCanConvertA -- Test whether a MIME conversion is possible
+
+    SYNOPSIS
+        ok = MTCanConvertA(srcMime, destMime, groupID, attrs)
+        D0                 A0       A1        D0       A2
+
+        BOOL MTCanConvertA(STRPTR srcMime, STRPTR destMime,
+                           ULONG groupID, struct TagItem *attrs);
+
+
+
+mediatypes.library/ConvertMTPictureA       mediatypes.library/ConvertMTPictureA
+
+    NAME
+        ConvertMTPictureA -- Convert a picture object to another MIME
+
+    SYNOPSIS
+        obj = ConvertMTPictureA(src, destMime, attrs)
+        D0                      A0   A1        A2
+
+        Object *ConvertMTPictureA(Object *src, STRPTR destMime,
+                                  struct TagItem *attrs);
+
+    FUNCTION
+        Same-medium picture convert via the conversion catalogue.
+        Returns a new object in destMime, or NULL.
+
+
+
+mediatypes.library/RegisterMTAnimation     mediatypes.library/RegisterMTAnimation
+
+    NAME
+        RegisterMTAnimation -- Register multi-frame picture for autoplay
+
+    SYNOPSIS
+        RegisterMTAnimation(o)
+                            A0
+
+        VOID RegisterMTAnimation(Object *o);
+
+    FUNCTION
+        Adds a decoded multi-frame picture (e.g. GIF) to the library
+        animation set.  Hosts typically call this when MTJA_PlayMode /
+        MTA_PlayMode is MTPLAY_ONCE or MTPLAY_LOOP.
+
+
+
+mediatypes.library/UnregisterMTAnimation mediatypes.library/UnregisterMTAnimation
+
+    NAME
+        UnregisterMTAnimation -- Remove object from autoplay set
+
+    SYNOPSIS
+        UnregisterMTAnimation(o)
+                              A0
+
+        VOID UnregisterMTAnimation(Object *o);
+
+
+
+mediatypes.library/PulseMTAnimations       mediatypes.library/PulseMTAnimations
+
+    NAME
+        PulseMTAnimations -- Advance registered animations (V51.8+)
+
+    SYNOPSIS
+        n = PulseMTAnimations(nowMs)
+        D0                    D0
+
+        ULONG PulseMTAnimations(ULONG nowMs);
+
+    FUNCTION
+        Host IntuiTick / timer path: advance frame clocks for registered
+        animations.  Returns number of objects that changed frame (hint
+        to refresh).  Does not replace FastForward for video transport.
+
+
+
+mediatypes.library/GotoMTFrame                   mediatypes.library/GotoMTFrame
+
+    NAME
+        GotoMTFrame -- Seek a multi-frame picture to a frame index
+
+    SYNOPSIS
+        result = GotoMTFrame(o, frame)
+        D0                   A0 D0
+
+        LONG GotoMTFrame(Object *o, ULONG frame);
+
+    FUNCTION
+        Sets the current display frame for an animated picture object.

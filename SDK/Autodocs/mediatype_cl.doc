@@ -5,6 +5,11 @@ mediatype.class/ObtainEngine
 mediatype.class/ObtainMTClassInfo
 mediatype.class/MTM_OBTAINDECODER
 mediatype.class/MTM_RELEASEDECODER
+mediatype.class/MTM_GETINTERFACE
+mediatype.class/interfaces
+mediatype.class/picture-plugins
+mediatype.class/soundtrack-plugins
+mediatype.class/container-plugins
 mediatype.class/required-attributes
 mediatype.class/required-methods
 
@@ -13,8 +18,8 @@ mediatype.class/--background--                 mediatype.class/--background--
 
     PURPOSE
         A .mediatype plugin is an Exec shared library that publishes one
-        or more BOOPSI classes for mediatypes.library.  It is the
-        format-codec unit (PNG, JPEG, GIF, WebP, SVG, …).
+        or more BOOPSI classes for mediatypes.library.  It is the format
+        codec / container unit (PNG, JPEG, GIF, WebP, SVG, MP3, MP4, …).
 
         Installation example:
 
@@ -23,19 +28,29 @@ mediatype.class/--background--                 mediatype.class/--background--
 
         The library base vectors begin with a common block shared by all
         plugins, then optional private LVOs.  The BOOPSI class handles
-        the control plane (create, attrs, write, metadata).  The hot
-        decode path uses MTDecoderIface (data plane) so worker processes
-        never call DoMethod on the object.
+        the control plane (create, attrs, write, metadata).  Hot decode
+        paths use data-plane interfaces (MTDecoderIface for pictures,
+        MTSoundtrackIface for PCM audio) so workers never call DoMethod
+        on the object.
+
+        Format classes are typically flat subclasses of mediatypesclass
+        (or a thin domain root such as picture.mediatype /
+        soundtrack.mediatype / container.mediatype).  Runtime capabilities
+        are advertised via MTIID_* interfaces and optional MTIF
+        descriptor chunks — not a deep datatype-style inheritance tree.
 
         Priority: performance (contiguous PeekMTSource windows, no
         byte-at-a-time I/O), then memory safety (grants, single owner).
 
     SUPERCLASS
-        Domain root such as "picture.mediatype", itself a subclass of
-        "mediatypesclass" (gadgetclass).
+        Domain root such as "picture.mediatype", "soundtrack.mediatype",
+        or "container.mediatype", itself a subclass of "mediatypesclass"
+        (gadgetclass).
 
     SEE ALSO
-        mediatypes.library/--background--, Doc/mediatypes-codec-guide.md
+        mediatypes.library/--background--
+        libraries/mtinterface.h, libraries/mtpcm.h,
+        libraries/containerclass.h
 
 
 
@@ -58,9 +73,9 @@ mediatype.class/ObtainEngine                   mediatype.class/ObtainEngine
         Class pointer, or NULL if init failed.
 
     NOTES
-        Called by mediatypes.library after OpenLibrary.  The class must
-        already be AddClass'd.  Do not CloseLibrary the superclass while
-        any instance exists.
+        LVO offset -30 from library base.  Called by mediatypes.library
+        after OpenLibrary.  The class must already be AddClass'd.  Do
+        not CloseLibrary the superclass while any instance exists.
 
 
 
@@ -103,6 +118,9 @@ mediatype.class/MTM_OBTAINDECODER           mediatype.class/MTM_OBTAINDECODER
         worker) becomes the session owner.  Subsequent decode calls use
         the function pointers directly — not DoMethod.
 
+        Picture plugins implement this for SubmitMTJobA.  Soundtrack
+        plugins normally expose MTIID_SOUNDTRACK instead (PCM plane).
+
     INPUTS
         Tags may include MTA_Source, MTA_Image, decode flags.
 
@@ -133,34 +151,173 @@ mediatype.class/MTM_RELEASEDECODER         mediatype.class/MTM_RELEASEDECODER
 
 
 
+mediatype.class/MTM_GETINTERFACE             mediatype.class/MTM_GETINTERFACE
+
+    NAME
+        MTM_GETINTERFACE -- Answer GetMTInterfaceA for this object.
+
+    SYNOPSIS
+        iface = DoMethodA(obj, &mtGetInterface)
+
+    FUNCTION
+        Fills mtgi_Storage with a versioned MTInterface table for
+        mtgi_ID (MTIID_*).  Native classes set MIFF_NATIVE and pass
+        unknown IDs to the superclass.  The root may supply
+        MIFF_ADAPTER tables built on library machinery.
+
+    NOTES
+        Method ID 0x800+0x40.  See libraries/mtinterface.h.
+
+
+
+mediatype.class/interfaces                     mediatype.class/interfaces
+
+    NAME
+        Runtime interfaces plugins may implement
+
+    FUNCTION
+        MTIID_PICTURE     — GetInfo / Decode / ObtainImage / Draw
+        MTIID_DECODER     — Obtain / Release MTDecoderIface
+        MTIID_METADATA    — Get / Set / List / GetCoverArt
+        MTIID_ENGINE      — codec engine identity / attribution
+        MTIID_SEGMENTS    — named chunks (PNG, JPEG APPn, …)
+        MTIID_SOUNDTRACK  — Open / GetInfo / Seek / DecodeFrames /
+                            ObtainPcm / PreviewStart / PreviewStop
+
+        Advertise statically in the DTYP MTIF chunk when possible so
+        ListMediaTypesA / MediaTypeHasInterface need not OpenLibrary.
+
+
+
+mediatype.class/picture-plugins             mediatype.class/picture-plugins
+
+    NAME
+        Picture codec conventions (png/jpeg/gif/webp/svg)
+
+    FUNCTION
+        Superclass: picture.mediatype (or mediatypesclass + MTIID_PICTURE).
+
+        Decode loop: PeekMTSource / ConsumeMTSource / WaitMTSource →
+        SetMTImageGeometryA → WriteMTImageRowsA.  Prefer SubmitMTJobA
+        for async progressive paint (MTEV_ROWS / MTEV_COMPLETE).
+
+        Multi-frame GIF: decode all frames into the master; host sets
+        MTPLAY_* and advances with PulseMTAnimations / GotoMTFrame.
+
+        SVG: vector → RGB24 at layout size (MTJA_OutWidth/Height);
+        incomplete features should be absent or honestly partial.
+
+        Draw path: hosts use DrawMTImageA (or MTIID_PICTURE Draw), not
+        friend-BitMap bridges when possible.
+
+
+
+mediatype.class/soundtrack-plugins       mediatype.class/soundtrack-plugins
+
+    NAME
+        Soundtrack codec conventions (e.g. mp3.mediatype)
+
+    FUNCTION
+        Superclass: soundtrack.mediatype.  Waveform / compressed audio
+        only — MIDI and tracker modules belong under music.mediatype.
+
+        Implement MTIID_SOUNDTRACK / MTSoundtrackIface:
+          mts_Open / mts_GetInfo / mts_Seek
+          mts_ObtainPcm / mts_ReleasePcm / mts_DecodeFrames
+            (interleaved native-endian S16 in struct MTPcm)
+          mts_PreviewStart / mts_PreviewStop — set PLAYING; the *host*
+            drains DecodeFrames to AHI (plugins stay device-agnostic)
+
+        Example: mp3.mediatype drives mpega.library (path open or
+        bs_access over a ~64 KB encoded window / memory view — never a
+        whole-file spool).  PCM defaults to a few seconds; host drains
+        DecodeFrames.  Gapless / mix / net-radio → fastforward.library.
+
+    SEE ALSO
+        libraries/soundtrackclass.h, libraries/mtpcm.h
+        Doc/mediatypes-domains.md
+
+
+
+mediatype.class/container-plugins       mediatype.class/container-plugins
+
+    NAME
+        Container / multiplex conventions (mp4/mkv/ogg/mpegts, archives)
+
+    FUNCTION
+        Superclass: container.mediatype.  Families: archive (ZIP/LHA),
+        multiplex (ISO BMFF / EBML / OggS / MPEG-TS), playlist (M3U).
+
+        Catalog MVP: sniff + GetMTContainerInfoA (MCTA_* track/member
+        fields) + MTA_ContainerCount.  Set mch_Flags appropriately:
+          MCHF_BYTE_WINDOW — stored archive member
+          MCHF_FILTER_FEED — needs filter before child
+          MCHF_ELEMENTARY  — multiplex A/V; NewMTSubstreamObjectA may
+                             honestly return NULL until FastForward demux
+          MCHF_EXTERNAL    — external URL/path members
+
+        Do not pretend to be a clocked player inside the plugin.
+
+    SEE ALSO
+        libraries/containerclass.h, Doc/mediatypes-containers.md
+
+
+
 mediatype.class/required-attributes       mediatype.class/required-attributes
 
     NAME
-        Required / recommended attributes for picture plugins
+        Required / recommended attributes
 
     FUNCTION
         Identity:  MTA_MediaType, MTA_MIMEType, MTA_GroupID, MTA_SourceType
-        Geometry:  DTA_NominalHoriz/Vert equivalents, MTIA_Width/Height
-        Progress:  MTA_Progress, MTA_PartialReady, MTA_Eof, MTIA_ReadyRows
-        Display:   PDTA_Screen-compatible screen tag, remap policy
-        Memory:    MTA_Memory / MTIA_Memory (derived only)
         Caps:      MTA_SupportedInterfaces, MTA_Capabilities
+
+        Picture:
+          Geometry:  nominal horiz/vert, MTIA_Width/Height
+          Progress:  MTA_Progress, MTA_PartialReady, MTA_Eof, MTIA_ReadyRows
+          Display:   screen / remap policy; MTA_PlayMode for multi-frame
+          Memory:    MTA_Memory / MTIA_Memory (derived only)
+
+        Soundtrack:
+          SDTA_Duration / SDTA_CurrentPosition / SDTA_Volume / …
+          SDTA_SampleRate, SDTA_Channels, SDTA_Bitrate
+
+        Container:
+          MTA_ContainerCount, MTA_ContainerHandle (MediaContainerHandle)
 
 
 
 mediatype.class/required-methods             mediatype.class/required-methods
 
     NAME
-        Required methods for picture plugins
+        Required methods by plugin kind
 
     FUNCTION
-        OM_NEW, OM_DISPOSE, OM_SET, OM_GET
-        MTM_OBTAINDECODER, MTM_RELEASEDECODER
-        MTM_WRITE (native MIME only; advertise via MTCA)
-        Optional: metadata extract/set, PDTM-compatible pixel array methods
-        Layout/draw: prefer library DrawMTImageA from gadget draw path
+        All plugins:
+          OM_NEW, OM_DISPOSE, OM_SET, OM_GET
+          MTM_GETINTERFACE for every MTIID_* you claim (or rely on
+          superclass adapters where appropriate)
+
+        Picture:
+          MTM_OBTAINDECODER, MTM_RELEASEDECODER
+          MTM_WRITE (native MIME only; advertise via MTCA)
+          Optional: metadata extract/set, segment iface
+          Layout/draw: prefer library DrawMTImageA from gadget draw path
+
+        Soundtrack:
+          MTIID_SOUNDTRACK vectors (see soundtrack-plugins)
+          Optional: MTIID_METADATA / cover art
+
+        Container:
+          Answer GetMTContainerInfoA / MTA_ContainerCount
+          NewMTSubstreamObjectA behaviour matching mch_Flags
+          Honest NULL for elementary demux not yet available
 
     NOTES
-        Import decode loops from AWebJfifAPL / AWebPngAPL / AWebGifAPL /
-        AWebWebpAPL / AWebSVGAPL.  Replace Readbyte paths with
-        PeekMTSource / ConsumeMTSource / WaitMTSource.
+        Import picture decode loops from AWebJfifAPL / AWebPngAPL /
+        AWebGifAPL / AWebWebpAPL / AWebSVGAPL.  Replace Readbyte paths
+        with PeekMTSource / ConsumeMTSource / WaitMTSource.
+
+        BOOPSI dispatchers use __ASM__/__REG__/__SAVE_DS__; mdi_* /
+        interface vectors use __STDARGS__/__SAVE_DS__ (mediatypes is
+        not PARAMETERS=REGISTERS for those tables).

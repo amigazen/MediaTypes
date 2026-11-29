@@ -12,14 +12,14 @@
 #include <proto/dos.h>
 #include <proto/utility.h>
 #include <setjmp.h>
-#include <string.h>
-
 #include <libraries/mediatypes.h>
 #include <libraries/mtdecoder.h>
 #include <libraries/mtimage.h>
 #include <libraries/jpegmediatype.h>
 #include <mediatypes/compiler.h>
 
+/* jpeglib.h needs size_t (stddef) and a FILE typedef before include. */
+#include <stddef.h>
 #define FILE void
 #undef GLOBAL
 #include "jpeglib.h"

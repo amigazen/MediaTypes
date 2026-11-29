@@ -13,8 +13,6 @@
 #include <exec/memory.h>
 #include <proto/exec.h>
 #include <proto/dos.h>
-#include <string.h>
-
 #include <libraries/mediatypes.h>
 #include <libraries/mtdecoder.h>
 #include <libraries/mtimage.h>
@@ -23,6 +21,7 @@
 #include <proto/mediatypes.h>
 #include <mediatypes/compiler.h>
 
+#include <mediatypes/mt_amiga.h>
 #include "webp/decode.h"
 #include "webp_class.h"
 
@@ -254,7 +253,7 @@ webp_header_i(struct WebpSession *s)
         return MTERROR_NOT_AVAILABLE;
     }
 
-    memset(&feat, 0, sizeof(feat));
+    MT_Clear(&feat, sizeof(feat));
 
     /* Accumulate until WebPGetFeatures can see the RIFF + VP8(X/L) header. */
     for (;;) {

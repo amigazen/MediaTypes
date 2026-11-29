@@ -1,8 +1,14 @@
 /*
  * mp3_mpega.c - mpega.library open / bitstream Hook / decode / seek.
  *
- * Prefer MTA_Name → native MPEGA_open(path).  Otherwise spool MTSource
- * into a heap buffer and feed mpega via bs_access (OPEN/READ/SEEK/CLOSE).
+ * Prefer MTA_Name → native MPEGA_open(path) with a bounded stream buffer.
+ * Otherwise feed mpega via bs_access from a fixed-size encoded window
+ * filled progressively from MTSource (Peek/Consume/Wait) — never spool
+ * the whole MP3 into a second heap buffer (datatypes-style).
+ *
+ * PCM path is frame-at-a-time into a host MTPcm of a few seconds; the
+ * host drains and resets mtpcm_Frames rather than decoding the album
+ * into one RAM buffer.
  */
 
 #include <exec/types.h>
@@ -10,8 +16,6 @@
 #include <proto/exec.h>
 #include <proto/intuition.h>
 #include <proto/utility.h>
-#include <string.h>
-
 #include <intuition/classes.h>
 #include <intuition/classusr.h>
 #include <utility/hooks.h>
@@ -25,9 +29,91 @@
 #include <proto/mediatypes.h>
 #include <mediatypes/compiler.h>
 
+#include <mediatypes/mt_amiga.h>
 #include "mp3_class.h"
 
 struct Library *MPEGABase;
+
+/*
+ * Pull more encoded bytes into the window until it covers [abs_need_end)
+ * or EOF.  Slides the window forward so it never exceeds mi_WinCap.
+ */
+static LONG
+mp3_win_fill(struct Mp3Inst *inst, ULONG abs_need_end)
+{
+    ULONG drop;
+    ULONG room;
+    ULONG avail;
+    APTR win;
+    ULONG got;
+    ULONG want;
+
+    if (inst == NULL || inst->mi_Win == NULL || inst->mi_Source == NULL) {
+        return FALSE;
+    }
+
+    /* Drop bytes already behind the read cursor to make room. */
+    if (inst->mi_AbsPos > inst->mi_WinStart) {
+        drop = inst->mi_AbsPos - inst->mi_WinStart;
+        if (drop > inst->mi_WinLen) {
+            drop = inst->mi_WinLen;
+        }
+        if (drop > 0) {
+            if (drop < inst->mi_WinLen) {
+                CopyMem(inst->mi_Win + drop, inst->mi_Win,
+                    inst->mi_WinLen - drop);
+            }
+            inst->mi_WinStart += drop;
+            inst->mi_WinLen -= drop;
+        }
+    }
+
+    while (inst->mi_WinStart + inst->mi_WinLen < abs_need_end) {
+        if (inst->mi_SrcEof) {
+            break;
+        }
+        room = inst->mi_WinCap - inst->mi_WinLen;
+        if (room == 0) {
+            /*
+             * Need data past a full window that still starts at AbsPos —
+             * slide one MPEG frame-ish chunk even if AbsPos == WinStart
+             * (mpega sometimes peeks ahead).  Keep at least half.
+             */
+            drop = inst->mi_WinCap / 2;
+            if (drop == 0) {
+                return FALSE;
+            }
+            CopyMem(inst->mi_Win + drop, inst->mi_Win, inst->mi_WinLen - drop);
+            inst->mi_WinStart += drop;
+            inst->mi_WinLen -= drop;
+            room = inst->mi_WinCap - inst->mi_WinLen;
+        }
+
+        want = room;
+        if (MediaTypesBase == NULL) {
+            return FALSE;
+        }
+        if (WaitMTSource(inst->mi_Source, 1, MTWAIT_CAN_BLOCK) < 0) {
+            inst->mi_SrcEof = TRUE;
+            break;
+        }
+        win = PeekMTSource(inst->mi_Source, &avail);
+        if (win == NULL || avail == 0) {
+            inst->mi_SrcEof = TRUE;
+            break;
+        }
+        got = avail;
+        if (got > want) {
+            got = want;
+        }
+        CopyMem(win, inst->mi_Win + inst->mi_WinLen, got);
+        ConsumeMTSource(inst->mi_Source, got);
+        inst->mi_WinLen += got;
+    }
+
+    return (inst->mi_WinStart + inst->mi_WinLen > inst->mi_AbsPos)
+        ? TRUE : FALSE;
+}
 
 /*
  * Hook runs inside mpega (CALLHOOK: a0=Hook, a2=object, a1=MPEGA_ACCESS).
@@ -52,36 +138,53 @@ mp3_bs_hook(
     case MPEGA_BSFUNC_OPEN:
         /*
          * First OPEN: object is NULL; return inst as handle.
-         * stream_name is ignored — bytes come from mi_Spool.
+         * Bytes come from the sliding window / caller memory view.
          */
         inst = (struct Mp3Inst *)hook->h_Data;
-        if (inst == NULL || inst->mi_Spool == NULL) {
+        if (inst == NULL || inst->mi_Win == NULL) {
             return 0;
         }
-        access->data.open.stream_size = (LONG)inst->mi_SpoolLen;
-        access->data.open.buffer_size = 0;
-        inst->mi_SpoolPos = 0;
+        access->data.open.stream_size = (LONG)inst->mi_StreamSize;
+        access->data.open.buffer_size = (LONG)MP3_ENC_WINDOW;
+        inst->mi_AbsPos = 0;
         return (ULONG)inst;
 
     case MPEGA_BSFUNC_READ:
-        if (inst == NULL || inst->mi_Spool == NULL) {
+        if (inst == NULL || inst->mi_Win == NULL) {
             return 0;
         }
         {
             LONG n;
             LONG left;
+            ULONG end;
+            ULONG off;
 
             n = access->data.read.num_bytes;
-            left = (LONG)(inst->mi_SpoolLen - inst->mi_SpoolPos);
+            if (n <= 0) {
+                return 0;
+            }
+            end = inst->mi_AbsPos + (ULONG)n;
+            if (inst->mi_Source != NULL) {
+                if (!mp3_win_fill(inst, end)) {
+                    /* May still have a partial window. */
+                }
+            }
+            if (inst->mi_AbsPos < inst->mi_WinStart) {
+                return 0;
+            }
+            off = inst->mi_AbsPos - inst->mi_WinStart;
+            if (off >= inst->mi_WinLen) {
+                return 0;
+            }
+            left = (LONG)(inst->mi_WinLen - off);
             if (n > left) {
                 n = left;
             }
             if (n <= 0) {
                 return 0;
             }
-            CopyMem(inst->mi_Spool + inst->mi_SpoolPos,
-                access->data.read.buffer, (ULONG)n);
-            inst->mi_SpoolPos += (ULONG)n;
+            CopyMem(inst->mi_Win + off, access->data.read.buffer, (ULONG)n);
+            inst->mi_AbsPos += (ULONG)n;
             return (ULONG)n;
         }
 
@@ -91,15 +194,37 @@ mp3_bs_hook(
         }
         {
             LONG pos;
+            ULONG upos;
 
             pos = access->data.seek.abs_byte_seek_pos;
             if (pos < 0) {
                 pos = 0;
             }
-            if ((ULONG)pos > inst->mi_SpoolLen) {
-                pos = (LONG)inst->mi_SpoolLen;
+            upos = (ULONG)pos;
+            if (inst->mi_StreamSize != 0 && upos > inst->mi_StreamSize) {
+                upos = inst->mi_StreamSize;
             }
-            inst->mi_SpoolPos = (ULONG)pos;
+
+            /*
+             * Forward seek or within window: set AbsPos and fill.
+             * Backward seek past the window start is only possible when
+             * mi_Win covers the whole stream (caller memory view).
+             */
+            if (upos < inst->mi_WinStart) {
+                if (inst->mi_Source != NULL) {
+                    /* Progressive stream — cannot rewind MTSource. */
+                    return (ULONG)-1;
+                }
+                /* Whole-buffer view (MTST_MEMORY): just reposition. */
+                inst->mi_AbsPos = upos;
+                return 0;
+            }
+            inst->mi_AbsPos = upos;
+            if (inst->mi_Source != NULL) {
+                if (!mp3_win_fill(inst, upos + 1)) {
+                    /* EOF seek is ok — AbsPos at end. */
+                }
+            }
             return 0;
         }
 
@@ -114,9 +239,10 @@ mp3_bs_hook(
 static VOID
 mp3_init_ctrl(struct Mp3Inst *inst, BOOL use_hook)
 {
-    memset(&inst->mi_Ctrl, 0, sizeof(inst->mi_Ctrl));
+    MT_Clear(&inst->mi_Ctrl, sizeof(inst->mi_Ctrl));
     inst->mi_Ctrl.check_mpeg = 1;
-    inst->mi_Ctrl.stream_buffer_size = 0;
+    /* Bound mpega's own read-ahead — do not leave 0 (implementation-defined). */
+    inst->mi_Ctrl.stream_buffer_size = (LONG)MP3_ENC_WINDOW;
     inst->mi_Ctrl.layer_1_2.force_mono = 0;
     inst->mi_Ctrl.layer_1_2.stereo.freq_div = 1;
     inst->mi_Ctrl.layer_1_2.stereo.quality = MPEGA_QUALITY_HIGH;
@@ -134,70 +260,91 @@ mp3_init_ctrl(struct Mp3Inst *inst, BOOL use_hook)
     }
 }
 
+/*
+ * Prepare encoded input for the hook without duplicating a whole file:
+ *  - If MTSource already shows the full blob in one Peek (typical
+ *    MTST_MEMORY), reference that view — no second AllocVec copy.
+ *  - Else allocate a fixed MP3_ENC_WINDOW and pull on demand.
+ */
 static LONG
-mp3_spool_source(struct Mp3Inst *inst, struct MTSource *src)
+mp3_prepare_window(Object *obj, struct Mp3Inst *inst, struct MTSource *src)
 {
-    UBYTE *spool;
-    ULONG cap;
-    ULONG used;
+    ULONG storage;
+    ULONG stype;
     ULONG avail;
-    APTR win;
+    APTR peek;
 
-    cap = 65536;
-    spool = (UBYTE *)AllocVec(cap, MEMF_PUBLIC);
-    if (spool == NULL) {
+    inst->mi_Source = src;
+    inst->mi_WinStart = 0;
+    inst->mi_WinLen = 0;
+    inst->mi_AbsPos = 0;
+    inst->mi_SrcEof = FALSE;
+    inst->mi_StreamSize = 0;
+
+    stype = MTST_STREAM;
+    storage = 0;
+    if (GetAttr(MTA_SourceType, obj, &storage)) {
+        stype = storage;
+    }
+    storage = 0;
+    if (GetAttr(MTA_TotalSize, obj, &storage) && storage != 0) {
+        inst->mi_StreamSize = storage;
+    }
+    storage = 0;
+    if (GetAttr(MTA_SourceSize, obj, &storage) && storage != 0 &&
+        inst->mi_StreamSize == 0) {
+        inst->mi_StreamSize = storage;
+    }
+
+    peek = NULL;
+    avail = 0;
+    if (src != NULL && MediaTypesBase != NULL) {
+        peek = PeekMTSource(src, &avail);
+    }
+
+    /*
+     * Full contiguous view already in caller/MTSource memory — use it in
+     * place.  Do not AllocVec a second whole-file spool.  PCM still
+     * streams in a few-second MTPcm via DecodeFrames.
+     */
+    if (peek != NULL && avail >= 4 &&
+        (stype == MTST_MEMORY ||
+         (inst->mi_StreamSize != 0 && avail >= inst->mi_StreamSize))) {
+        if (inst->mi_StreamSize == 0) {
+            inst->mi_StreamSize = avail;
+        }
+        inst->mi_Win = (UBYTE *)peek;
+        inst->mi_WinCap = avail;
+        inst->mi_WinLen = (avail < inst->mi_StreamSize)
+            ? avail : inst->mi_StreamSize;
+        inst->mi_WinStart = 0;
+        inst->mi_OwnWin = FALSE;
+        inst->mi_Source = NULL; /* no Consume; random-access in place */
+        return TRUE;
+    }
+
+    if (src == NULL) {
         return FALSE;
     }
-    used = 0;
-    for (;;) {
-        win = PeekMTSource(src, &avail);
-        if (win == NULL || avail == 0) {
-            break;
-        }
-        if (used + avail > MP3_SPOOL_MAX) {
-            avail = MP3_SPOOL_MAX - used;
-            if (avail == 0) {
-                break;
-            }
-        }
-        if (used + avail > cap) {
-            UBYTE *nbuf;
-            ULONG ncap;
 
-            ncap = cap * 2;
-            if (ncap < used + avail) {
-                ncap = used + avail;
-            }
-            if (ncap > MP3_SPOOL_MAX) {
-                ncap = MP3_SPOOL_MAX;
-            }
-            nbuf = (UBYTE *)AllocVec(ncap, MEMF_PUBLIC);
-            if (nbuf == NULL) {
-                FreeVec(spool);
-                return FALSE;
-            }
-            if (used > 0) {
-                CopyMem(spool, nbuf, used);
-            }
-            FreeVec(spool);
-            spool = nbuf;
-            cap = ncap;
-            if (used + avail > cap) {
-                avail = cap - used;
-            }
-        }
-        CopyMem(win, spool + used, avail);
-        used += avail;
-        ConsumeMTSource(src, avail);
-        if (used >= MP3_SPOOL_MAX) {
-            break;
+    inst->mi_Win = (UBYTE *)AllocVec(MP3_ENC_WINDOW, MEMF_PUBLIC | MEMF_CLEAR);
+    if (inst->mi_Win == NULL) {
+        return FALSE;
+    }
+    inst->mi_WinCap = MP3_ENC_WINDOW;
+    inst->mi_OwnWin = TRUE;
+    inst->mi_Source = src;
+
+    /* Prefill a little so MPEGA_open can sniff headers. */
+    if (!mp3_win_fill(inst, 4096UL)) {
+        if (inst->mi_WinLen < 4) {
+            FreeVec(inst->mi_Win);
+            inst->mi_Win = NULL;
+            inst->mi_OwnWin = FALSE;
+            return FALSE;
         }
     }
-    inst->mi_Spool = spool;
-    inst->mi_SpoolLen = used;
-    inst->mi_SpoolPos = 0;
-    inst->mi_OwnSpool = TRUE;
-    return (used >= 4) ? TRUE : FALSE;
+    return TRUE;
 }
 
 static VOID
@@ -237,7 +384,7 @@ Mp3EnsureOpen(Object *obj, struct Mp3Inst *inst)
         name = (STRPTR)storage;
     }
 
-    /* Path open — mpega reads the file itself. */
+    /* Path open — mpega reads the file with a bounded stream buffer. */
     if (name != NULL && name[0] != '\0') {
         mp3_init_ctrl(inst, FALSE);
         st = MPEGA_open(name, &inst->mi_Ctrl);
@@ -250,7 +397,7 @@ Mp3EnsureOpen(Object *obj, struct Mp3Inst *inst)
         }
     }
 
-    /* Fallback: spool MTSource and hook. */
+    /* Progressive / memory: fixed window + bs_access Hook. */
     src = NULL;
     storage = 0;
     if (MediaTypesBase != NULL &&
@@ -260,7 +407,7 @@ Mp3EnsureOpen(Object *obj, struct Mp3Inst *inst)
     if (src == NULL) {
         return FALSE;
     }
-    if (!mp3_spool_source(inst, src)) {
+    if (!mp3_prepare_window(obj, inst, src)) {
         return FALSE;
     }
     mp3_init_ctrl(inst, TRUE);
@@ -269,6 +416,11 @@ Mp3EnsureOpen(Object *obj, struct Mp3Inst *inst)
      */
     st = MPEGA_open((char *)"mt:source", &inst->mi_Ctrl);
     if (st == NULL) {
+        if (inst->mi_OwnWin && inst->mi_Win != NULL) {
+            FreeVec(inst->mi_Win);
+            inst->mi_Win = NULL;
+            inst->mi_OwnWin = FALSE;
+        }
         return FALSE;
     }
     inst->mi_Stream = st;
@@ -287,13 +439,18 @@ Mp3Close(struct Mp3Inst *inst)
         MPEGA_close(inst->mi_Stream);
         inst->mi_Stream = NULL;
     }
-    if (inst->mi_OwnSpool && inst->mi_Spool != NULL) {
-        FreeVec(inst->mi_Spool);
-        inst->mi_Spool = NULL;
-        inst->mi_OwnSpool = FALSE;
+    if (inst->mi_OwnWin && inst->mi_Win != NULL) {
+        FreeVec(inst->mi_Win);
     }
-    inst->mi_SpoolLen = 0;
-    inst->mi_SpoolPos = 0;
+    inst->mi_Win = NULL;
+    inst->mi_OwnWin = FALSE;
+    inst->mi_WinCap = 0;
+    inst->mi_WinLen = 0;
+    inst->mi_WinStart = 0;
+    inst->mi_AbsPos = 0;
+    inst->mi_Source = NULL;
+    inst->mi_StreamSize = 0;
+    inst->mi_SrcEof = FALSE;
     inst->mi_Opened = FALSE;
 }
 
@@ -332,7 +489,8 @@ Mp3DecodeFrame(struct Mp3Inst *inst, LONG *out_samples)
 
 /*
  * Copy up to max_frames of interleaved S16 into pcm starting at pcm->Frames.
- * Pulls new mpega frames as needed.
+ * Pulls new mpega frames as needed.  Does not grow PCM — host uses a few
+ * seconds of Capacity, drains, sets Frames=0, and calls again.
  */
 LONG
 Mp3DecodeIntoPcm(struct Mp3Inst *inst, struct MTPcm *pcm, ULONG max_frames,

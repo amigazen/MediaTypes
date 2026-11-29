@@ -12,6 +12,7 @@
 #include <intuition/classusr.h>
 #include <proto/exec.h>
 #include <proto/dos.h>
+#include <proto/utility.h>
 #include <proto/mediatypes.h>
 #include <libraries/mediatypes.h>
 #include <libraries/metadataclass.h>
@@ -20,6 +21,7 @@
 
 /* DOSBase comes from LIB:c.o — do not define or OpenLibrary it here. */
 struct Library *MediaTypesBase = NULL;
+struct Library *UtilityBase = NULL;
 
 static const char g_ver[] = MTCLI_VERSTRING;
 
@@ -172,6 +174,14 @@ main(int argc, char **argv)
 
     modes = mt_modes_from_args(args);
 
+    /* VSNPrintf / Strncpy (mt_out) need utility.library V47 (OS 3.2). */
+    UtilityBase = OpenLibrary("utility.library", 47);
+    if (UtilityBase == NULL) {
+        Printf("MediaType: cannot open utility.library V47+\n");
+        FreeArgs(rdargs);
+        return RETURN_FAIL;
+    }
+
     /*
      * Pure DT mode uses only datatypes.library.
      * MIME and structured modes need mediatypes.library.
@@ -180,6 +190,8 @@ main(int argc, char **argv)
         MediaTypesBase = OpenLibrary(MEDIATYPESNAME, MEDIATYPES_VERSION);
         if (MediaTypesBase == NULL) {
             Printf("MediaType: cannot open mediatypes.library\n");
+            CloseLibrary(UtilityBase);
+            UtilityBase = NULL;
             FreeArgs(rdargs);
             return RETURN_FAIL;
         }
@@ -211,6 +223,10 @@ main(int argc, char **argv)
     if (MediaTypesBase != NULL) {
         CloseLibrary(MediaTypesBase);
         MediaTypesBase = NULL;
+    }
+    if (UtilityBase != NULL) {
+        CloseLibrary(UtilityBase);
+        UtilityBase = NULL;
     }
     FreeArgs(rdargs);
     return (int)rc;

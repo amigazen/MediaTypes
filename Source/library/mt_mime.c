@@ -6,9 +6,8 @@
 #include <exec/memory.h>
 #include <proto/exec.h>
 #include <proto/utility.h>
+#include <mediatypes/mt_amiga.h>
 #include <proto/alib.h>
-#include <string.h>
-
 #include <libraries/mediatypes.h>
 #include <libraries/capabilityclass.h>
 #include <mediatypes/mt_internal.h>
@@ -53,13 +52,13 @@ MTMimeAddAlias(struct MediaTypesLib *mtl, struct MediaType *mt, STRPTR mime)
     if (tok == NULL) {
         return 0;
     }
-    len = strlen(mime);
+    len = MT_StrLen(mime);
     ma = (struct MimeAlias *)AllocMem(sizeof(struct MimeAlias) + len + 1, MEMF_CLEAR);
     if (ma == NULL) {
         return 0;
     }
     ma->ma_Mime = (STRPTR)((UBYTE *)ma + sizeof(struct MimeAlias));
-    strcpy(ma->ma_Mime, mime);
+    CopyMem(mime, ma->ma_Mime, len + 1);
     ma->ma_MediaType = mt;
     ObtainSemaphore(&tok->t_Lock);
     AddTail(&tok->t_MimeList, (struct Node *)ma);
@@ -110,7 +109,7 @@ MTRegistryFree(struct MediaTypesLib *mtl)
         nn = n->ln_Succ;
         ma = (struct MimeAlias *)n;
         Remove(n);
-        FreeMem(ma, sizeof(struct MimeAlias) + strlen(ma->ma_Mime) + 1);
+        FreeMem(ma, sizeof(struct MimeAlias) + MT_StrLen(ma->ma_Mime) + 1);
     }
     for (n = tok->t_IFFList.lh_Head; n->ln_Succ != NULL; n = nn) {
         nn = n->ln_Succ;

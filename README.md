@@ -94,8 +94,8 @@ Normative design and API notes live under [`Doc/`](Doc/):
 | [Doc/mediatypes-catalog.md](Doc/mediatypes-catalog.md) | Library-style identify / metadata / thumbs |
 | [Doc/mediatypes-codec-guide.md](Doc/mediatypes-codec-guide.md) | Writing `.mediatype` plugins |
 | [Doc/mediatypes-aweb.md](Doc/mediatypes-aweb.md) | AWebGo imgsource integration |
-| [Source/Doc/mediatypes.doc](Source/Doc/mediatypes.doc) | Public library autodoc |
-| [Source/Doc/mediatype_class.doc](Source/Doc/mediatype_class.doc) | Plugin class autodoc |
+| [SDK/Autodocs/mediatypes.doc](SDK/Autodocs/mediatypes.doc) | Public library autodoc |
+| [SDK/Autodocs/mediatype_cl.doc](SDK/Autodocs/mediatype_cl.doc) | Plugin class autodoc |
 
 ## Building
 

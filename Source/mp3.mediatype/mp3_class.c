@@ -2,7 +2,8 @@
  * mp3_class.c - BOOPSI mp3.mediatype (soundtrack + mpega.library).
  *
  * Catalog: duration / rate / channels / bitrate via OM_GET after open.
- * Decode: Mp3DecodeFrame → PCM in instance (convert / future AHI).
+ * Decode: frame-at-a-time into a few-seconds MTPcm (host drains / resets
+ * Frames).  Encoded side uses a bounded window — see mp3_mpega.c.
  * MTM_TRIGGER: PLAY/PAUSE/STOP/SEEK (seek via MPEGA_seek; no AHI clock).
  */
 
@@ -12,8 +13,6 @@
 #include <proto/intuition.h>
 #include <proto/utility.h>
 #include <proto/alib.h>
-#include <string.h>
-
 #include <intuition/classes.h>
 #include <intuition/classusr.h>
 
@@ -28,6 +27,7 @@
 #include <proto/mediatypes.h>
 #include <mediatypes/compiler.h>
 
+#include <mediatypes/mt_amiga.h>
 #include "mp3_class.h"
 
 struct Library *MediaTypesBase;
@@ -122,9 +122,11 @@ mp3_mts_obtain_pcm(struct MTSoundtrackIface *self, Object *o,
 {
     struct Mp3Inst *inst;
     struct MTPcm *pcm;
+    struct TagItem *ti;
     ULONG rate;
     ULONG ch;
     ULONG cap;
+    ULONG defcap;
     ULONG bytes;
 
     (void)self;
@@ -138,7 +140,25 @@ mp3_mts_obtain_pcm(struct MTSoundtrackIface *self, Object *o,
 
     rate = GetTagData(MTPA_SampleRate, (ULONG)inst->mi_SampleRate, tags);
     ch = GetTagData(MTPA_Channels, (ULONG)inst->mi_Channels, tags);
-    cap = GetTagData(MTPA_Capacity, 4096UL, tags);
+    if (rate < 8000UL) {
+        rate = 44100UL;
+    }
+    /*
+     * Default: a few seconds of interleaved S16 — enough for preview /
+     * convert chunking.  Hosts that need a different hold size pass
+     * MTPA_Capacity explicitly (still frame-stream; do not size to the
+     * whole track unless the caller truly wants that).
+     */
+    defcap = rate * MP3_PCM_DEFAULT_SECS;
+    if (defcap > MP3_PCM_MAX_DEFAULT) {
+        defcap = MP3_PCM_MAX_DEFAULT;
+    }
+    ti = (tags != NULL) ? FindTagItem(MTPA_Capacity, tags) : NULL;
+    if (ti != NULL) {
+        cap = ti->ti_Data;
+    } else {
+        cap = defcap;
+    }
     if (ch < 1) {
         ch = 1;
     }
@@ -386,7 +406,7 @@ static MT_BOOPSI_DISPATCH(mp3_dispatch)
         newobj = (Object *)DoSuperMethodA(cl, obj, msg);
         if (newobj != NULL) {
             inst = INST_DATA(cl, newobj);
-            memset(inst, 0, sizeof(*inst));
+            MT_Clear(inst, sizeof(*inst));
         }
         return (ULONG)newobj;
 

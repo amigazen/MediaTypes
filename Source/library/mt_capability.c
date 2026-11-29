@@ -3,11 +3,11 @@
  */
 
 #include <exec/types.h>
-#include <string.h>
 #include <exec/memory.h>
 #include <exec/lists.h>
 #include <proto/exec.h>
 #include <proto/utility.h>
+#include <mediatypes/mt_amiga.h>
 #include <proto/alib.h>
 
 #include <libraries/mediatypes.h>
@@ -27,7 +27,7 @@ MTCapCopyString(APTR data, LONG len, STRPTR p, STRPTR end)
     if (s >= end) {
         return NULL;
     }
-    slen = strlen(s);
+    slen = MT_StrLen(s);
     if (slen == 0) {
         copy = (STRPTR)AllocMem(1, MEMF_CLEAR);
         return copy;
@@ -36,7 +36,7 @@ MTCapCopyString(APTR data, LONG len, STRPTR p, STRPTR end)
     if (copy == NULL) {
         return NULL;
     }
-    strcpy(copy, s);
+    CopyMem(s, copy, slen + 1);
     return copy;
 }
 
@@ -48,7 +48,7 @@ MTCapAdvanceString(STRPTR p, STRPTR end)
     if (p >= end) {
         return end;
     }
-    slen = strlen(p);
+    slen = MT_StrLen(p);
     p = p + slen + 1;
     while (p < end && (((ULONG)p & 1) != 0)) {
         p++;
@@ -98,12 +98,12 @@ MTCapabilityFreeMediaType(struct MediaType *mt)
             wf = (struct MTWriteCapability *)fn;
             Remove(fn);
             if (wf->mwc_MIME != NULL) {
-                FreeMem(wf->mwc_MIME, strlen(wf->mwc_MIME) + 1);
+                FreeMem(wf->mwc_MIME, MT_StrLen(wf->mwc_MIME) + 1);
             }
             FreeMem(wf, sizeof(struct MTWriteCapability));
         }
         if (cap->mc_Name != NULL) {
-            FreeMem(cap->mc_Name, strlen(cap->mc_Name) + 1);
+            FreeMem(cap->mc_Name, MT_StrLen(cap->mc_Name) + 1);
         }
         FreeMem(cap, sizeof(struct MTCapability));
     }

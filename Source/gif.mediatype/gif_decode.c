@@ -14,8 +14,6 @@
 #include <exec/memory.h>
 #include <proto/exec.h>
 #include <proto/dos.h>
-#include <string.h>
-
 #include <intuition/classusr.h>
 #include <libraries/mediatypes.h>
 #include <libraries/mtdecoder.h>
@@ -25,6 +23,7 @@
 #include <proto/mediatypes.h>
 #include <mediatypes/compiler.h>
 
+#include <mediatypes/mt_amiga.h>
 #include "gif_class.h"
 
 #define BIGEND(p) (((p)[1] << 8) | ((p)[0]))
@@ -351,8 +350,8 @@ gif_parse_screen(struct GifSession *s)
     if (!gif_read_block(s, buffer, GIFHDR_SIZEOF)) {
         return FALSE;
     }
-    if (strncmp((char *)buffer, "GIF87a", 6) != 0 &&
-        strncmp((char *)buffer, "GIF89a", 6) != 0) {
+    if (MT_StrNCmp((char *)buffer, "GIF87a", 6) != 0 &&
+        MT_StrNCmp((char *)buffer, "GIF89a", 6) != 0) {
         return FALSE;
     }
     if (!gif_read_block(s, buffer, GIFLSD_SIZEOF)) {
@@ -434,8 +433,8 @@ gif_find_next_image(struct GifSession *s)
                         return FALSE;
                     }
                     if (c == 11 &&
-                        (strncmp((char *)buffer, "NETSCAPE2.0", 11) == 0 ||
-                         strncmp((char *)buffer, "ANIMEXTS1.0", 11) == 0)) {
+                        (MT_StrNCmp((char *)buffer, "NETSCAPE2.0", 11) == 0 ||
+                         MT_StrNCmp((char *)buffer, "ANIMEXTS1.0", 11) == 0)) {
                         if (!gif_read_byte(s, &c)) {
                             return FALSE;
                         }

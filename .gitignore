@@ -1,0 +1,15 @@
+*.o
+output.txt
+*.uaem
+*.lib
+*.a
+*.so
+*.dylib
+*.dll
+*.exe
+*.bin
+*.hex
+*.txt
+*.log
+*.err
+*.warn

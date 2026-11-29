@@ -8,8 +8,6 @@
 #include <exec/types.h>
 #include <proto/exec.h>
 #include <proto/utility.h>
-#include <string.h>
-
 #include <libraries/mediatypesclass.h>
 #include <mediatypes/mt_internal.h>
 

@@ -7,11 +7,10 @@
 #include <dos/dos.h>
 #include <graphics/gfxmacros.h>
 #include <proto/exec.h>
+#include <mediatypes/mt_amiga.h>
 #include <proto/dos.h>
 #include <proto/graphics.h>
 #include <proto/mediatypes.h>
-#include <string.h>
-
 #include <libraries/mediatypes.h>
 #include <libraries/mediatypesclass.h>
 #include <libraries/mtimage.h>
@@ -90,10 +89,10 @@ mtview_dup_path(STRPTR path)
     if (path == NULL) {
         return NULL;
     }
-    len = (ULONG)strlen((char *)path) + 1;
+    len = (ULONG)MT_StrLen((char *)path) + 1;
     copy = (STRPTR)AllocVec(len, MEMF_PUBLIC | MEMF_CLEAR);
     if (copy != NULL) {
-        strcpy((char *)copy, (char *)path);
+        CopyMem(path, copy, len);
     }
     return copy;
 }

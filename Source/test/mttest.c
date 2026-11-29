@@ -19,6 +19,7 @@
 #include <proto/exec.h>
 #include <proto/dos.h>
 #include <proto/utility.h>
+#include <mediatypes/mt_amiga.h>
 #include <proto/graphics.h>
 
 #include <libraries/mediatypes.h>
@@ -30,8 +31,6 @@
 #include <libraries/mtdecoder.h>
 #include <libraries/mtinterface.h>
 #include <proto/mediatypes.h>
-
-#include <string.h>
 
 struct Library *MediaTypesBase;
 struct Library *UtilityBase;
@@ -844,7 +843,7 @@ test_reflection(void)
             pic->mpic_If.mif_Name, pic->mpic_If.mif_Flags);
 
         mt_step("mpic_GetInfo (decodes on demand)");
-        memset(&info, 0, sizeof(info));
+        MT_Clear(&info, sizeof(info));
         rc = pic->mpic_GetInfo(pic, o, &info);
         Printf("     rc=%ld %ldx%ld fmt=%ld ready=%ld\n", rc,
             info.mpin_Width, info.mpin_Height, info.mpin_PixFmt,
@@ -902,7 +901,7 @@ test_reflection(void)
     eng = (struct MTEngineIface *)GetMTInterfaceA(o, MTIID_ENGINE, NULL);
     mt_ok("engine interface available", eng != NULL);
     if (eng != NULL) {
-        memset(&enginfo, 0, sizeof(enginfo));
+        MT_Clear(&enginfo, sizeof(enginfo));
         rc = eng->meng_GetInfo(eng, o, &enginfo);
         Printf("     engine=%s ver=%s vendor=%s\n",
             enginfo.mengi_Name ? enginfo.mengi_Name : "?",
@@ -968,7 +967,7 @@ main(int argc, char **argv)
     mt_step("dos.library open OK");
 
     mt_step("OpenLibrary(utility.library, 37)");
-    UtilityBase = OpenLibrary("utility.library", 37);
+    UtilityBase = OpenLibrary("utility.library", 47);
     Printf("     UtilityBase=0x%08lx\n", (ULONG)UtilityBase);
     if (UtilityBase == NULL) {
         Printf("FAIL: cannot open utility.library\n");

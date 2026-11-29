@@ -7,10 +7,9 @@
 #include <exec/lists.h>
 #include <proto/exec.h>
 #include <proto/utility.h>
+#include <mediatypes/mt_amiga.h>
 #include <proto/intuition.h>
 #include <proto/alib.h>
-#include <string.h>
-
 #include <libraries/mediatypes.h>
 #include <libraries/mediatypesclass.h>
 #include <libraries/capabilityclass.h>
@@ -29,10 +28,10 @@ MTConvCopyString(STRPTR s)
     if (s == NULL) {
         return NULL;
     }
-    len = strlen(s);
+    len = MT_StrLen(s);
     copy = (STRPTR)AllocMem(len + 1, MEMF_CLEAR);
     if (copy != NULL) {
-        strcpy(copy, s);
+        CopyMem(s, copy, len + 1);
     }
     return copy;
 }
@@ -119,7 +118,7 @@ MTConvAddFormat(struct List *out, struct MediaType *mt, STRPTR mime,
     fe->mfe_MediaType = mt;
     if (fe->mfe_MIME == NULL && fe->mfe_BaseName == NULL) {
         if (fe->mfe_MIME) {
-            FreeMem(fe->mfe_MIME, strlen(fe->mfe_MIME) + 1);
+            FreeMem(fe->mfe_MIME, MT_StrLen(fe->mfe_MIME) + 1);
         }
         FreeMem(fe, sizeof(struct MTFormatEntry));
         return 0;
@@ -299,19 +298,19 @@ MTConvFreePath(struct MTConversionPath *path)
         return;
     }
     if (path->mcp_SourceMIME != NULL) {
-        FreeMem(path->mcp_SourceMIME, strlen(path->mcp_SourceMIME) + 1);
+        FreeMem(path->mcp_SourceMIME, MT_StrLen(path->mcp_SourceMIME) + 1);
     }
     if (path->mcp_DestMIME != NULL) {
-        FreeMem(path->mcp_DestMIME, strlen(path->mcp_DestMIME) + 1);
+        FreeMem(path->mcp_DestMIME, MT_StrLen(path->mcp_DestMIME) + 1);
     }
     if (path->mcp_SourceBase != NULL) {
-        FreeMem(path->mcp_SourceBase, strlen(path->mcp_SourceBase) + 1);
+        FreeMem(path->mcp_SourceBase, MT_StrLen(path->mcp_SourceBase) + 1);
     }
     if (path->mcp_DestBase != NULL) {
-        FreeMem(path->mcp_DestBase, strlen(path->mcp_DestBase) + 1);
+        FreeMem(path->mcp_DestBase, MT_StrLen(path->mcp_DestBase) + 1);
     }
     if (path->mcp_FilterBase != NULL) {
-        FreeMem(path->mcp_FilterBase, strlen(path->mcp_FilterBase) + 1);
+        FreeMem(path->mcp_FilterBase, MT_StrLen(path->mcp_FilterBase) + 1);
     }
     FreeMem(path, sizeof(struct MTConversionPath));
 }
@@ -612,13 +611,13 @@ MTFreeFormatList(struct List *list)
         fe = (struct MTFormatEntry *)n;
         Remove(n);
         if (fe->mfe_MIME != NULL) {
-            FreeMem(fe->mfe_MIME, strlen(fe->mfe_MIME) + 1);
+            FreeMem(fe->mfe_MIME, MT_StrLen(fe->mfe_MIME) + 1);
         }
         if (fe->mfe_BaseName != NULL) {
-            FreeMem(fe->mfe_BaseName, strlen(fe->mfe_BaseName) + 1);
+            FreeMem(fe->mfe_BaseName, MT_StrLen(fe->mfe_BaseName) + 1);
         }
         if (fe->mfe_Name != NULL) {
-            FreeMem(fe->mfe_Name, strlen(fe->mfe_Name) + 1);
+            FreeMem(fe->mfe_Name, MT_StrLen(fe->mfe_Name) + 1);
         }
         FreeMem(fe, sizeof(struct MTFormatEntry));
     }

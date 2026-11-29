@@ -17,13 +17,11 @@
 #include <exec/memory.h>
 #include <exec/tasks.h>
 #include <proto/exec.h>
+#include <proto/utility.h>
 #include <proto/dos.h>
 #include <proto/datatypes.h>
 #include <proto/intuition.h>
 #include <proto/alib.h>
-#include <string.h>
-#include <stdio.h>
-
 #include <datatypes/datatypes.h>
 #include <datatypes/datatypesclass.h>
 #include <datatypes/pictureclass.h>
@@ -37,6 +35,7 @@
 #include <proto/mediatypes.h>
 #include <mediatypes/compiler.h>
 
+#include <mediatypes/mt_amiga.h>
 #include "pictdt_class.h"
 
 #define PICTDT_MAX_SPOOL    (16UL * 1024UL * 1024UL)
@@ -95,7 +94,7 @@ pictdt_dbg(CONST_STRPTR msg)
     if (msg == NULL) {
         return;
     }
-    len = (LONG)strlen(msg);
+    len = (LONG)MT_StrLen(msg);
     out = Output();
     if (out != 0) {
         Write(out, (APTR)msg, len);
@@ -376,9 +375,11 @@ pictdt_open_dto(struct PictdtSession *s)
     }
     {
         UBYTE line[48];
+        APTR fmtArgs[1];
 
-        sprintf((char *)line, "pictdt: memory/noremap fail IoErr=%ld\n",
-            IoErr());
+        fmtArgs[0] = (APTR)IoErr();
+        VSNPrintf((STRPTR)line, sizeof(line),
+            (CONST_STRPTR)"pictdt: memory/noremap fail IoErr=%ld\n", fmtArgs);
         pictdt_dbg(line);
     }
 
@@ -393,9 +394,11 @@ pictdt_open_dto(struct PictdtSession *s)
         }
         {
             UBYTE line[48];
+            APTR fmtArgs[1];
 
-            sprintf((char *)line, "pictdt: memory/remap fail IoErr=%ld\n",
-                IoErr());
+            fmtArgs[0] = (APTR)IoErr();
+            VSNPrintf((STRPTR)line, sizeof(line),
+                (CONST_STRPTR)"pictdt: memory/remap fail IoErr=%ld\n", fmtArgs);
             pictdt_dbg(line);
         }
     } else {
@@ -407,7 +410,13 @@ pictdt_open_dto(struct PictdtSession *s)
     if (path == NULL) {
         return NULL;
     }
-    sprintf((char *)path, "T:MTPictdt.%08lx", (ULONG)FindTask(NULL));
+    {
+        APTR fmtArgs[1];
+
+        fmtArgs[0] = (APTR)(ULONG)FindTask(NULL);
+        VSNPrintf((STRPTR)path, 48,
+            (CONST_STRPTR)"T:MTPictdt.%08lx", fmtArgs);
+    }
     fh = Open(path, MODE_NEWFILE);
     if (fh == 0) {
         pictdt_dbg("pictdt: T: spill Open failed\n");
@@ -440,8 +449,11 @@ pictdt_open_dto(struct PictdtSession *s)
     {
         UBYTE line[48];
 
-        sprintf((char *)line, "pictdt: file NewDTObject fail IoErr=%ld\n",
-            IoErr());
+        APTR fmtArgs[1];
+
+        fmtArgs[0] = (APTR)IoErr();
+        VSNPrintf((STRPTR)line, sizeof(line),
+            (CONST_STRPTR)"pictdt: file NewDTObject fail IoErr=%ld\n", fmtArgs);
         pictdt_dbg(line);
     }
     DeleteFile(path);
@@ -577,10 +589,16 @@ pictdt_header_i(struct PictdtSession *s)
     {
         UBYTE line[80];
 
-        sprintf((char *)line, "pictdt: spool %lu bytes sig %02lx %02lx %02lx %02lx\n",
-            s->spool_len,
-            (ULONG)s->spool[0], (ULONG)s->spool[1],
-            (ULONG)s->spool[2], (ULONG)s->spool[3]);
+        APTR fmtArgs[5];
+
+        fmtArgs[0] = (APTR)s->spool_len;
+        fmtArgs[1] = (APTR)(ULONG)s->spool[0];
+        fmtArgs[2] = (APTR)(ULONG)s->spool[1];
+        fmtArgs[3] = (APTR)(ULONG)s->spool[2];
+        fmtArgs[4] = (APTR)(ULONG)s->spool[3];
+        VSNPrintf((STRPTR)line, sizeof(line),
+            (CONST_STRPTR)"pictdt: spool %lu bytes sig %02lx %02lx %02lx %02lx\n",
+            fmtArgs);
         pictdt_dbg(line);
     }
 
@@ -614,8 +632,13 @@ pictdt_header_i(struct PictdtSession *s)
     {
         UBYTE line[64];
 
-        sprintf((char *)line, "pictdt: %lux%lu bpp=%lu\n",
-            s->width, s->height, s->bpp);
+        APTR fmtArgs[3];
+
+        fmtArgs[0] = (APTR)s->width;
+        fmtArgs[1] = (APTR)s->height;
+        fmtArgs[2] = (APTR)s->bpp;
+        VSNPrintf((STRPTR)line, sizeof(line),
+            (CONST_STRPTR)"pictdt: %lux%lu bpp=%lu\n", fmtArgs);
         pictdt_dbg(line);
     }
 

@@ -8,10 +8,9 @@
 #include <proto/exec.h>
 #include <proto/dos.h>
 #include <proto/utility.h>
+#include <mediatypes/mt_amiga.h>
 #include <proto/iffparse.h>
 #include <proto/alib.h>
-#include <string.h>
-
 #include <libraries/iffparse.h>
 #include <libraries/mediatypes.h>
 #include <libraries/capabilityclass.h>
@@ -99,7 +98,7 @@ static LONG MTParseMimeChunk(struct MediaTypesLib *mtl, struct MediaType *mt,
             break;
         }
         s = p;
-        slen = strlen(s);
+        slen = MT_StrLen(s);
         if (slen > 0) {
             MTMimeAddAlias(mtl, mt, s);
         }
@@ -271,7 +270,7 @@ static void MTLoadDir(struct MediaTypesLib *mtl, STRPTR dir)
                 continue;
             }
             /* Accept classic DEVS:DataTypes names and .descriptor files. */
-            strcpy(path, dir);
+            Strncpy(path, dir, 512);
             AddPart(path, fib->fib_FileName, 512);
             MTLoadDescriptorFile(mtl, path);
         }

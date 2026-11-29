@@ -26,8 +26,6 @@
 #include <proto/utility.h>
 #include <proto/intuition.h>
 #include <proto/alib.h>
-#include <string.h>
-
 #include <libraries/mediatypes.h>
 #include <libraries/mediatypesclass.h>
 #include <libraries/metadataclass.h>
@@ -37,6 +35,7 @@
 #include <mediatypes/mt_internal.h>
 #include <mediatypes/compiler.h>
 
+#include <mediatypes/mt_amiga.h>
 #define MT_PLUGIN_PATH_MAX  128
 
 /*****************************************************************************/
@@ -88,13 +87,13 @@ mt_type_has_plugin(struct MediaType *mt)
         mt->mtn_Flags |= MTNF_PLUGIN_CHECKED;
         return FALSE;
     }
-    n = strlen((char *)base);
+    n = MT_StrLen((char *)base);
     if (n + 28 >= MT_PLUGIN_PATH_MAX) {
         mt->mtn_Flags |= MTNF_PLUGIN_CHECKED;
         return FALSE;
     }
-    strcpy((char *)path, (char *)base);
-    strcat((char *)path, ".mediatype");
+    Strncpy((STRPTR)path, (CONST_STRPTR)base, sizeof(path));
+    Strncat((STRPTR)path, (CONST_STRPTR)".mediatype", sizeof(path));
     Forbid();
     found = (BOOL)(FindName(&SysBase->LibList, (STRPTR)path) != NULL);
     Permit();
@@ -102,9 +101,9 @@ mt_type_has_plugin(struct MediaType *mt)
         me = FindTask(NULL);
         if (me->tc_Node.ln_Type == NT_PROCESS) {
             pr = (struct Process *)me;
-            strcpy((char *)path, "LIBS:MediaTypes/");
-            strcat((char *)path, (char *)base);
-            strcat((char *)path, ".mediatype");
+            Strncpy((STRPTR)path, (CONST_STRPTR)"LIBS:MediaTypes/", sizeof(path));
+            Strncat((STRPTR)path, (CONST_STRPTR)base, sizeof(path));
+            Strncat((STRPTR)path, (CONST_STRPTR)".mediatype", sizeof(path));
             oldwin = pr->pr_WindowPtr;
             pr->pr_WindowPtr = (APTR)-1;
             lock = Lock((STRPTR)path, ACCESS_READ);

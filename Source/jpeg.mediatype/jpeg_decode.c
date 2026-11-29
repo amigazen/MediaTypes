@@ -17,13 +17,11 @@
 #include <exec/memory.h>
 #include <exec/lists.h>
 #include <proto/exec.h>
+#include <proto/utility.h>
 #include <proto/dos.h>
 #include <proto/alib.h>
 #include <proto/intuition.h>
 #include <setjmp.h>
-#include <string.h>
-#include <stdio.h>
-
 #include <libraries/mediatypes.h>
 #include <libraries/metadataclass.h>
 #include <libraries/mtdecoder.h>
@@ -32,6 +30,9 @@
 #include <proto/mediatypes.h>
 #include <mediatypes/compiler.h>
 
+#include <mediatypes/mt_amiga.h>
+/* jpeglib.h needs size_t (stddef) and a FILE typedef before include. */
+#include <stddef.h>
 #define FILE void
 #undef GLOBAL
 #include "jpeglib.h"
@@ -387,9 +388,12 @@ jpeg_collect_metadata(struct JpegSession *s)
     jpeg_pending_init(s);
 
     if (s->cinfo.saw_JFIF_marker) {
-        sprintf((char *)s->lineBuf, "%d.%02d",
-            (int)s->cinfo.JFIF_major_version,
-            (int)s->cinfo.JFIF_minor_version);
+        APTR fmtArgs[3];
+
+        fmtArgs[0] = (APTR)(ULONG)s->cinfo.JFIF_major_version;
+        fmtArgs[1] = (APTR)(ULONG)s->cinfo.JFIF_minor_version;
+        VSNPrintf((STRPTR)s->lineBuf, sizeof(s->lineBuf),
+            (CONST_STRPTR)"%lu.%lu", fmtArgs);
         jpeg_queue_string(s, MMD_Version, "JFIF.version", s->lineBuf);
 
         switch (s->cinfo.density_unit) {
@@ -397,17 +401,21 @@ jpeg_collect_metadata(struct JpegSession *s)
         case 2:  unit = "dpcm"; break;
         default: unit = "aspect"; break;
         }
-        sprintf((char *)s->lineBuf, "%u x %u %s",
-            (unsigned)s->cinfo.X_density,
-            (unsigned)s->cinfo.Y_density,
-            unit);
+        fmtArgs[0] = (APTR)(ULONG)s->cinfo.X_density;
+        fmtArgs[1] = (APTR)(ULONG)s->cinfo.Y_density;
+        fmtArgs[2] = (APTR)unit;
+        VSNPrintf((STRPTR)s->lineBuf, sizeof(s->lineBuf),
+            (CONST_STRPTR)"%lu x %lu %s", fmtArgs);
         jpeg_queue_string(s, MAKE_ID('J', 'F', 'I', 'F'), "JFIF.density",
             s->lineBuf);
     }
 
     if (s->cinfo.saw_Adobe_marker) {
-        sprintf((char *)s->lineBuf, "transform %u",
-            (unsigned)s->cinfo.Adobe_transform);
+        APTR fmtArgs[1];
+
+        fmtArgs[0] = (APTR)(ULONG)s->cinfo.Adobe_transform;
+        VSNPrintf((STRPTR)s->lineBuf, sizeof(s->lineBuf),
+            (CONST_STRPTR)"transform %lu", fmtArgs);
         jpeg_queue_string(s, MAKE_ID('A', 'd', 'b', 'e'), "Adobe",
             s->lineBuf);
     }
@@ -421,7 +429,13 @@ jpeg_collect_metadata(struct JpegSession *s)
             continue;
         }
         appn = (int)(m->marker - JPEG_APP0);
-        sprintf((char *)s->keyBuf, "APP%d", appn);
+        {
+            APTR fmtArgs[1];
+
+            fmtArgs[0] = (APTR)(LONG)appn;
+            VSNPrintf((STRPTR)s->keyBuf, sizeof(s->keyBuf),
+                (CONST_STRPTR)"APP%ld", fmtArgs);
+        }
         s->keyBuf[sizeof(s->keyBuf) - 1] = '\0';
 
         if (appn == 1 && jpeg_marker_starts(m, jpeg_exif_sig, 6)) {
@@ -549,9 +563,9 @@ jpeg_header_i(struct JpegSession *s, struct MTDecodeRequest *req,
     }
 
     s->prev_offer = 0;
-    memset(&s->cinfo, 0, sizeof(s->cinfo));
-    memset(&s->jerr, 0, sizeof(s->jerr));
-    memset(&s->jsrc, 0, sizeof(s->jsrc));
+    MT_Clear(&s->cinfo, sizeof(s->cinfo));
+    MT_Clear(&s->jerr, sizeof(s->jerr));
+    MT_Clear(&s->jsrc, sizeof(s->jsrc));
 
     s->cinfo.err = jpeg_std_error(&s->jerr);
     s->jerr.error_exit = jpeg_error_exit;

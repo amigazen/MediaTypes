@@ -22,13 +22,11 @@
 #include <exec/memory.h>
 #include <exec/lists.h>
 #include <proto/exec.h>
+#include <proto/utility.h>
 #include <proto/dos.h>
 #include <proto/alib.h>
 #include <proto/intuition.h>
 #include <setjmp.h>
-#include <string.h>
-#include <stdio.h>
-
 #include <libraries/mediatypes.h>
 #include <libraries/metadataclass.h>
 #include <libraries/mtdecoder.h>
@@ -36,6 +34,7 @@
 #include <libraries/mtsource.h>
 #include <mediatypes/compiler.h>
 
+#include <mediatypes/mt_amiga.h>
 #include "png.h"
 #include "mt_png_pragmas.h"
 #include "png_class.h"
@@ -220,34 +219,34 @@ png_key_to_mmd(CONST_STRPTR key)
     if (key == NULL) {
         return MAKE_ID('t', 'E', 'X', 't');
     }
-    if (strcmp((char *)key, "Title") == 0) {
+    if (MT_StrCmp((char *)key, "Title") == 0) {
         return MMD_Title;
     }
-    if (strcmp((char *)key, "Author") == 0) {
+    if (MT_StrCmp((char *)key, "Author") == 0) {
         return MMD_Author;
     }
-    if (strcmp((char *)key, "Description") == 0) {
+    if (MT_StrCmp((char *)key, "Description") == 0) {
         return MMD_Description;
     }
-    if (strcmp((char *)key, "Copyright") == 0) {
+    if (MT_StrCmp((char *)key, "Copyright") == 0) {
         return MMD_Copyright;
     }
-    if (strcmp((char *)key, "Creation Time") == 0) {
+    if (MT_StrCmp((char *)key, "Creation Time") == 0) {
         return MMD_CreationDate;
     }
-    if (strcmp((char *)key, "Software") == 0) {
+    if (MT_StrCmp((char *)key, "Software") == 0) {
         return MMD_Producer;
     }
-    if (strcmp((char *)key, "Disclaimer") == 0) {
+    if (MT_StrCmp((char *)key, "Disclaimer") == 0) {
         return MMD_Annotation;
     }
-    if (strcmp((char *)key, "Warning") == 0) {
+    if (MT_StrCmp((char *)key, "Warning") == 0) {
         return MMD_Comment;
     }
-    if (strcmp((char *)key, "Source") == 0) {
+    if (MT_StrCmp((char *)key, "Source") == 0) {
         return MMD_Source;
     }
-    if (strcmp((char *)key, "Comment") == 0) {
+    if (MT_StrCmp((char *)key, "Comment") == 0) {
         return MMD_Comment;
     }
     return MAKE_ID('t', 'E', 'X', 't');
@@ -352,9 +351,14 @@ png_collect_metadata(struct PngSession *s)
                 key = "tEXt";
             }
             if (lang != NULL) {
-                sprintf((char *)s->keyBuf, "%s [%s]", key, lang);
+                APTR fmtArgs[2];
+
+                fmtArgs[0] = (APTR)key;
+                fmtArgs[1] = (APTR)lang;
+                VSNPrintf((STRPTR)s->keyBuf, sizeof(s->keyBuf),
+                    (CONST_STRPTR)"%s [%s]", fmtArgs);
                 s->keyBuf[sizeof(s->keyBuf) - 1] = '\0';
-                key = s->keyBuf;
+                key = (CONST_STRPTR)s->keyBuf;
             }
             if (val != NULL && val[0] != '\0') {
                 png_queue_string(s, png_key_to_mmd((CONST_STRPTR)text[i].key),
@@ -367,25 +371,33 @@ png_collect_metadata(struct PngSession *s)
     if ((s->meta_bits & PNG_META_TIME) == 0 &&
         png_get_tIME(s->png, s->info, &mod_time) != 0 &&
         mod_time != NULL) {
-        sprintf((char *)s->lineBuf, "%04u-%02u-%02u %02u:%02u:%02u",
-            (unsigned)mod_time->year,
-            (unsigned)mod_time->month,
-            (unsigned)mod_time->day,
-            (unsigned)mod_time->hour,
-            (unsigned)mod_time->minute,
-            (unsigned)mod_time->second);
+        APTR fmtArgs[6];
+
+        fmtArgs[0] = (APTR)(ULONG)mod_time->year;
+        fmtArgs[1] = (APTR)(ULONG)mod_time->month;
+        fmtArgs[2] = (APTR)(ULONG)mod_time->day;
+        fmtArgs[3] = (APTR)(ULONG)mod_time->hour;
+        fmtArgs[4] = (APTR)(ULONG)mod_time->minute;
+        fmtArgs[5] = (APTR)(ULONG)mod_time->second;
+        /* RawDoFmt/VSNPrintf: use %lu (no printf-style %04u). */
+        VSNPrintf((STRPTR)s->lineBuf, sizeof(s->lineBuf),
+            (CONST_STRPTR)"%lu-%lu-%lu %lu:%lu:%lu", fmtArgs);
         png_queue_string(s, MMD_ModificationDate, "tIME", s->lineBuf);
         s->meta_bits |= PNG_META_TIME;
     }
 
     if ((s->meta_bits & PNG_META_PHYS) == 0 &&
         png_get_pHYs(s->png, s->info, &res_x, &res_y, &unit_type) != 0) {
+        APTR fmtArgs[2];
+
+        fmtArgs[0] = (APTR)(ULONG)res_x;
+        fmtArgs[1] = (APTR)(ULONG)res_y;
         if (unit_type == PNG_RESOLUTION_METER) {
-            sprintf((char *)s->lineBuf, "%lu x %lu pixels/meter",
-                (ULONG)res_x, (ULONG)res_y);
+            VSNPrintf((STRPTR)s->lineBuf, sizeof(s->lineBuf),
+                (CONST_STRPTR)"%lu x %lu pixels/meter", fmtArgs);
         } else {
-            sprintf((char *)s->lineBuf, "%lu x %lu (unknown unit)",
-                (ULONG)res_x, (ULONG)res_y);
+            VSNPrintf((STRPTR)s->lineBuf, sizeof(s->lineBuf),
+                (CONST_STRPTR)"%lu x %lu (unknown unit)", fmtArgs);
         }
         png_queue_string(s, MAKE_ID('p', 'H', 'Y', 's'), "pHYs", s->lineBuf);
         s->meta_bits |= PNG_META_PHYS;
@@ -394,6 +406,7 @@ png_collect_metadata(struct PngSession *s)
     if ((s->meta_bits & PNG_META_SRGB) == 0 &&
         png_get_sRGB(s->png, s->info, &srgb_intent) != 0) {
         CONST_STRPTR iname;
+        APTR fmtArgs[2];
 
         switch (srgb_intent) {
         case PNG_sRGB_INTENT_PERCEPTUAL: iname = "Perceptual"; break;
@@ -402,7 +415,10 @@ png_collect_metadata(struct PngSession *s)
         case PNG_sRGB_INTENT_ABSOLUTE:   iname = "Absolute"; break;
         default:                         iname = "Unknown"; break;
         }
-        sprintf((char *)s->lineBuf, "%s (%ld)", iname, (LONG)srgb_intent);
+        fmtArgs[0] = (APTR)iname;
+        fmtArgs[1] = (APTR)(LONG)srgb_intent;
+        VSNPrintf((STRPTR)s->lineBuf, sizeof(s->lineBuf),
+            (CONST_STRPTR)"%s (%ld)", fmtArgs);
         png_queue_string(s, MMD_ColorSpace, "sRGB", s->lineBuf);
         s->meta_bits |= PNG_META_SRGB;
     }

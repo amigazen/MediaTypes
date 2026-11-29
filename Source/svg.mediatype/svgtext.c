@@ -48,6 +48,7 @@
 
 #include <proto/exec.h>
 
+#include <mediatypes/mt_amiga.h>
 #include "svgtext.h"
 #include "xmlparse.h"
 
@@ -58,8 +59,6 @@ extern struct Library *TTEngineBase;
 #include <libraries/ttengine.h>
 #include <clib/ttengine_protos.h>
 #include <pragma/ttengine_lib.h>
-
-#include <string.h>
 
 /* Opened optionally by startup.c, like LowLevelBase for svg_render.c. */
 struct Library *TTEngineBase = NULL;
@@ -235,7 +234,7 @@ static UBYTE *PoolStrdup(APTR pool, const UBYTE *src, long n)
    if(!src || n<0) return NULL;
    dup=(UBYTE *)AllocPooled(pool,(ULONG)(n+1));
    if(!dup) return NULL;
-   if(n>0) memcpy(dup,src,(size_t)n);
+   if(n>0) CopyMem(src, dup, (ULONG)n);
    dup[n]=0;
    return dup;
 }
@@ -491,16 +490,16 @@ static void FamilyPick(APTR pool, const UBYTE *raw,
    if(primary_start && primary_len>0)
    {  dup=(UBYTE *)AllocPooled(pool,(ULONG)(primary_len+1));
       if(dup)
-      {  memcpy(dup,primary_start,(size_t)primary_len);
+      {  CopyMem(primary_start, dup, (ULONG)primary_len);
          dup[primary_len]=0;
          *out_primary=dup;
       }
    }
    if(generic_seen)
-   {  gl=(long)strlen(generic_seen);
+   {  gl=(long)MT_StrLen(generic_seen);
       dup=(UBYTE *)AllocPooled(pool,(ULONG)(gl+1));
       if(dup)
-      {  memcpy(dup,generic_seen,(size_t)gl);
+      {  CopyMem(generic_seen, dup, (ULONG)gl);
          dup[gl]=0;
          *out_generic=dup;
       }
@@ -525,11 +524,11 @@ static BOOL TbufAppend(APTR pool, UBYTE **buf, long *cap, long *len,
       while(ncap<need) ncap*=2;
       nb=(UBYTE *)AllocPooled(pool,(ULONG)ncap);
       if(!nb) return FALSE;
-      if(*len>0) memcpy(nb,*buf,(size_t)*len);
+      if(*len>0) CopyMem(*buf, nb, (ULONG)*len);
       *buf=nb;
       *cap=ncap;
    }
-   memcpy(*buf+*len,src,(size_t)n);
+   CopyMem(src, *buf+*len, (ULONG)n);
    *len+=n;
    (*buf)[*len]=0;
    return TRUE;
@@ -678,10 +677,10 @@ void SvgTextAccumulate(APTR pool, struct SvgTextList *list,
    FamilyPick(pool,fs.family_raw,&primary,&generic);
    if(!primary)
    {  def="sans-serif";
-      dl=(long)strlen(def);
+      dl=(long)MT_StrLen(def);
       primary=(UBYTE *)AllocPooled(pool,(ULONG)(dl+1));
       if(primary)
-      {  memcpy(primary,def,(size_t)dl);
+      {  CopyMem(def, primary, (ULONG)dl);
          primary[dl]=0;
       }
    }
@@ -698,7 +697,7 @@ void SvgTextAccumulate(APTR pool, struct SvgTextList *list,
    lead=0;
    while(lead<buflen && buf[lead]==' ') lead++;
    if(lead>0)
-   {  memmove(buf,buf+lead,(size_t)(buflen-lead));
+   {  MT_MemMove(buf, buf+lead, (ULONG)(buflen-lead));
       buflen-=lead;
       buf[buflen]=0;
    }
@@ -783,7 +782,7 @@ static APTR OpenFontForRun(struct SvgTextRun *run)
    mapped_fallback=MapFamilyAlias(run->family2);
    if(mapped_primary) familytable[fi++]=mapped_primary;
    if(mapped_fallback && (!mapped_primary
-      || strcmp((char *)mapped_primary,(char *)mapped_fallback)!=0))
+      || MT_StrCmp((char *)mapped_primary,(char *)mapped_fallback)!=0))
       familytable[fi++]=mapped_fallback;
    if(!mapped_fallback && run->family2) familytable[fi++]=run->family2;
    if(fi<7) familytable[fi++]=(UBYTE *)"Arial";
@@ -894,7 +893,7 @@ static BOOL RenderRun(struct SvgTextRun *run, UBYTE *rgb,
    if(!font) return FALSE;
 
    /* Zeroed RastPort: only its address (and a NULL BitMap) matter. */
-   memset(&rp,0,sizeof(rp));
+   MT_Clear(&rp, sizeof(rp));
    if(!TT_SetFont(&rp,font))
    {  TT_DoneRastPort(&rp);
       TT_CloseFont(font);

@@ -12,14 +12,13 @@
 #include <proto/dos.h>
 #include <proto/utility.h>
 #include <setjmp.h>
-#include <string.h>
-
 #include <libraries/mediatypes.h>
 #include <libraries/mtdecoder.h>
 #include <libraries/mtimage.h>
 #include <libraries/pngmediatype.h>
 #include <mediatypes/compiler.h>
 
+#include <mediatypes/mt_amiga.h>
 #include "png.h"
 #include "mt_png_pragmas.h"
 #include "png_class.h"
@@ -150,7 +149,7 @@ PngEncodeImageA(struct MTImage *img, BPTR fh, struct TagItem *attrs)
         zlevel = 9;
     }
 
-    memset(&ctx, 0, sizeof(ctx));
+    MT_Clear(&ctx, sizeof(ctx));
     ctx.fh = fh;
 
     png = png_create_write_struct_2(PNG_LIBPNG_VER_STRING, &ctx,

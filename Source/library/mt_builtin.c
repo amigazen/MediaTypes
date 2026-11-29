@@ -11,9 +11,8 @@
 #include <exec/memory.h>
 #include <proto/exec.h>
 #include <proto/utility.h>
+#include <mediatypes/mt_amiga.h>
 #include <proto/alib.h>
-#include <string.h>
-
 #include <libraries/mediatypes.h>
 #include <libraries/mediatypesclass.h>
 #include <libraries/capabilityclass.h>
@@ -193,12 +192,12 @@ mt_builtin_add_write(struct MediaType *mt, STRPTR mime, ULONG wflags)
      * MTCapabilityFreeMediaType FreeMem's mwc_MIME — must be heap, never
      * a static literal (Expunge used to guru on "image/png").
      */
-    mlen = strlen(mime);
+    mlen = MT_StrLen(mime);
     mimeCopy = (STRPTR)AllocMem(mlen + 1, MEMF_PUBLIC);
     if (mimeCopy == NULL) {
         return;
     }
-    strcpy(mimeCopy, mime);
+    CopyMem(mime, mimeCopy, mlen + 1);
 
     cap = (struct MTCapability *)AllocMem(sizeof(struct MTCapability),
         MEMF_PUBLIC | MEMF_CLEAR);

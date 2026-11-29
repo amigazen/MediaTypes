@@ -2,8 +2,10 @@
  * mtpcm.h - Canonical PCM buffer for soundtrack.mediatype (V51).
  *
  * Analogue of MTImage for audio: decode / convert / preview-host paths
- * share one interleaved signed-16 layout.  AHI / FastForward sinks pull
- * frames; they do not own the codec.
+ * share one interleaved signed-16 layout.  Hold a few seconds of frames
+ * (MTPA_Capacity); drain, reset mtpcm_Frames, refill — do not size this
+ * to the whole track.  AHI / FastForward sinks pull frames; they do not
+ * own the codec.
  */
 
 #ifndef LIBRARIES_MTPCM_H

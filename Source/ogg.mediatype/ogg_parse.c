@@ -8,9 +8,9 @@
 #include <exec/types.h>
 #include <exec/memory.h>
 #include <proto/exec.h>
+#include <proto/utility.h>
+#include <mediatypes/mt_amiga.h>
 #include <proto/intuition.h>
-#include <string.h>
-
 #include <intuition/classes.h>
 #include <intuition/classusr.h>
 #include <libraries/mediatypes.h>
@@ -38,28 +38,28 @@ ogg_identify(struct OggTrack *tr, const UBYTE *pkt, ULONG pktlen)
 {
     tr->mt_Handler = MAKE_ID('s','o','u','n');
     tr->mt_Codec = 0;
-    strcpy(tr->mt_Mime, "application/ogg");
+    Strncpy(tr->mt_Mime, "application/ogg", sizeof(tr->mt_Mime));
 
-    if (pktlen >= 7 && pkt[0] == 0x01 && memcmp(pkt + 1, "vorbis", 6) == 0) {
+    if (pktlen >= 7 && pkt[0] == 0x01 && MT_MemCmp(pkt + 1, "vorbis", 6) == 0) {
         tr->mt_Codec = MAKE_ID('v','o','r','b');
-        strcpy(tr->mt_Mime, "audio/vorbis");
-    } else if (pktlen >= 8 && memcmp(pkt, "OpusHead", 8) == 0) {
+        Strncpy(tr->mt_Mime, "audio/vorbis", sizeof(tr->mt_Mime));
+    } else if (pktlen >= 8 && MT_MemCmp(pkt, "OpusHead", 8) == 0) {
         tr->mt_Codec = MAKE_ID('O','p','u','s');
-        strcpy(tr->mt_Mime, "audio/opus");
-    } else if (pktlen >= 7 && pkt[0] == 0x80 && memcmp(pkt + 1, "theora", 6) == 0) {
+        Strncpy(tr->mt_Mime, "audio/opus", sizeof(tr->mt_Mime));
+    } else if (pktlen >= 7 && pkt[0] == 0x80 && MT_MemCmp(pkt + 1, "theora", 6) == 0) {
         tr->mt_Handler = MAKE_ID('v','i','d','e');
         tr->mt_Codec = MAKE_ID('t','h','e','o');
-        strcpy(tr->mt_Mime, "video/theora");
+        Strncpy(tr->mt_Mime, "video/theora", sizeof(tr->mt_Mime));
         if (pktlen >= 22) {
             tr->mt_Width = ((ULONG)pkt[14] << 16) | ((ULONG)pkt[15] << 8) | pkt[16];
             tr->mt_Height = ((ULONG)pkt[17] << 16) | ((ULONG)pkt[18] << 8) | pkt[19];
         }
-    } else if (pktlen >= 5 && memcmp(pkt, "fLaC", 4) == 0) {
+    } else if (pktlen >= 5 && MT_MemCmp(pkt, "fLaC", 4) == 0) {
         tr->mt_Codec = MAKE_ID('f','L','a','C');
-        strcpy(tr->mt_Mime, "audio/flac");
-    } else if (pktlen >= 8 && memcmp(pkt, "Speex   ", 8) == 0) {
+        Strncpy(tr->mt_Mime, "audio/flac", sizeof(tr->mt_Mime));
+    } else if (pktlen >= 8 && MT_MemCmp(pkt, "Speex   ", 8) == 0) {
         tr->mt_Codec = MAKE_ID('s','p','e','x');
-        strcpy(tr->mt_Mime, "audio/speex");
+        Strncpy(tr->mt_Mime, "audio/speex", sizeof(tr->mt_Mime));
     }
 }
 
@@ -78,7 +78,7 @@ ogg_set_name(struct OggTrack *tr, ULONG index)
     h[3] = (char)(tr->mt_Handler & 0xFF);
     h[4] = '\0';
 
-    strcpy(tr->mt_Name, "ogg.");
+    Strncpy(tr->mt_Name, "ogg.", sizeof(tr->mt_Name));
     p = tr->mt_Name + 4;
     v = index;
     nd = 0;
@@ -174,7 +174,7 @@ ogg_parse_buffer(struct OggInst *inst, const UBYTE *buf, ULONG len)
             }
             pkt = buf + off + hdrlen;
             tr = &inst->mi_Tracks[inst->mi_TrackCount];
-            memset(tr, 0, sizeof(*tr));
+            MT_Clear(tr, sizeof(*tr));
             tr->mt_TrackID = serial;
             ogg_identify(tr, pkt, pktlen);
             ogg_set_name(tr, inst->mi_TrackCount);
@@ -308,7 +308,7 @@ OggEnsureParsed(Object *obj, struct OggInst *inst)
         }
         inst->mi_TrackCount = 0;
         inst->mi_HaveBos = FALSE;
-        memset(inst->mi_Tracks, 0, sizeof(struct OggTrack) * OGG_MAX_TRACKS);
+        MT_Clear(inst->mi_Tracks, sizeof(struct OggTrack) * OGG_MAX_TRACKS);
     }
 
     if (!ogg_spool_from_source(inst, src)) {
@@ -338,5 +338,5 @@ OggFreeInst(struct OggInst *inst)
         inst->mi_Spool = NULL;
     }
     inst->mi_TrackCount = 0;
-    memset(&inst->mi_Handle, 0, sizeof(inst->mi_Handle));
+    MT_Clear(&inst->mi_Handle, sizeof(inst->mi_Handle));
 }

@@ -25,8 +25,6 @@
 #include <exec/types.h>
 #include <exec/memory.h>
 #include <proto/exec.h>
-#include <string.h>
-
 #include <libraries/mediatypes.h>
 #include <libraries/mtdecoder.h>
 #include <libraries/mtimage.h>

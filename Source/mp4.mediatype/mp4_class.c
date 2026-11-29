@@ -13,8 +13,6 @@
 #include <proto/intuition.h>
 #include <proto/utility.h>
 #include <proto/alib.h>
-#include <string.h>
-
 #include <intuition/classes.h>
 #include <intuition/classusr.h>
 #include <intuition/gadgetclass.h>
@@ -28,6 +26,7 @@
 #include <proto/mediatypes.h>
 #include <mediatypes/compiler.h>
 
+#include <mediatypes/mt_amiga.h>
 #include "mp4_class.h"
 
 struct Library *MediaTypesBase;
@@ -224,7 +223,7 @@ static MT_BOOPSI_DISPATCH(mp4_dispatch)
         newobj = (Object *)DoSuperMethodA(cl, obj, msg);
         if (newobj != NULL) {
             inst = INST_DATA(cl, newobj);
-            memset(inst, 0, sizeof(*inst));
+            MT_Clear(inst, sizeof(*inst));
         }
         return (ULONG)newobj;
 

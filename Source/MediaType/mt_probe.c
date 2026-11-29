@@ -14,8 +14,6 @@
 #include <libraries/mediatypesclass.h>
 #include <libraries/metadataclass.h>
 #include <libraries/mtinterface.h>
-#include <string.h>
-
 #include "mediadtype.h"
 
 /*

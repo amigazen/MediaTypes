@@ -13,9 +13,9 @@
 #include <exec/types.h>
 #include <exec/memory.h>
 #include <proto/exec.h>
+#include <proto/utility.h>
+#include <mediatypes/mt_amiga.h>
 #include <proto/intuition.h>
-#include <string.h>
-
 #include <intuition/classes.h>
 #include <intuition/classusr.h>
 
@@ -91,33 +91,33 @@ mp4_set_mime(struct Mp4Track *tr)
     if (tr->mt_Handler == FOURCC('v','i','d','e')) {
         if (tr->mt_Codec == FOURCC('a','v','c','1') ||
             tr->mt_Codec == FOURCC('a','v','c','3')) {
-            strcpy(tr->mt_Mime, "video/H264");
+            Strncpy(tr->mt_Mime, "video/H264", sizeof(tr->mt_Mime));
         } else if (tr->mt_Codec == FOURCC('h','e','v','1') ||
                    tr->mt_Codec == FOURCC('h','v','c','1')) {
-            strcpy(tr->mt_Mime, "video/H265");
+            Strncpy(tr->mt_Mime, "video/H265", sizeof(tr->mt_Mime));
         } else if (tr->mt_Codec == FOURCC('a','v','0','1')) {
-            strcpy(tr->mt_Mime, "video/AV1");
+            Strncpy(tr->mt_Mime, "video/AV1", sizeof(tr->mt_Mime));
         } else if (tr->mt_Codec == FOURCC('v','p','0','9')) {
-            strcpy(tr->mt_Mime, "video/VP9");
+            Strncpy(tr->mt_Mime, "video/VP9", sizeof(tr->mt_Mime));
         } else {
-            strcpy(tr->mt_Mime, "video/mp4");
+            Strncpy(tr->mt_Mime, "video/mp4", sizeof(tr->mt_Mime));
         }
     } else if (tr->mt_Handler == FOURCC('s','o','u','n')) {
         if (tr->mt_Codec == FOURCC('m','p','4','a')) {
-            strcpy(tr->mt_Mime, "audio/mp4");
+            Strncpy(tr->mt_Mime, "audio/mp4", sizeof(tr->mt_Mime));
         } else if (tr->mt_Codec == FOURCC('O','p','u','s')) {
-            strcpy(tr->mt_Mime, "audio/opus");
+            Strncpy(tr->mt_Mime, "audio/opus", sizeof(tr->mt_Mime));
         } else if (tr->mt_Codec == FOURCC('a','c','-','3')) {
-            strcpy(tr->mt_Mime, "audio/ac3");
+            Strncpy(tr->mt_Mime, "audio/ac3", sizeof(tr->mt_Mime));
         } else {
-            strcpy(tr->mt_Mime, "audio/mp4");
+            Strncpy(tr->mt_Mime, "audio/mp4", sizeof(tr->mt_Mime));
         }
     } else if (tr->mt_Handler == FOURCC('s','b','t','l') ||
                tr->mt_Handler == FOURCC('s','u','b','t') ||
                tr->mt_Handler == FOURCC('t','e','x','t')) {
-        strcpy(tr->mt_Mime, "application/ttml+xml");
+        Strncpy(tr->mt_Mime, "application/ttml+xml", sizeof(tr->mt_Mime));
     } else {
-        strcpy(tr->mt_Mime, "application/octet-stream");
+        Strncpy(tr->mt_Mime, "application/octet-stream", sizeof(tr->mt_Mime));
     }
 }
 
@@ -135,7 +135,7 @@ mp4_set_name(struct Mp4Track *tr, ULONG index)
     mp4_fourcc_str(tr->mt_Codec, c);
 
     /* trak.<idx>.<handler>.<codec> into fixed mt_Name[] */
-    strcpy(tr->mt_Name, "trak.");
+    Strncpy(tr->mt_Name, "trak.", sizeof(tr->mt_Name));
     p = tr->mt_Name + 5;
     v = index;
     nd = 0;
@@ -298,7 +298,7 @@ mp4_parse_trak(const UBYTE *trak, ULONG size, ULONG hdr, struct Mp4Inst *inst)
         return;
     }
     tr = &inst->mi_Tracks[inst->mi_TrackCount];
-    memset(tr, 0, sizeof(*tr));
+    MT_Clear(tr, sizeof(*tr));
 
     body = trak + hdr;
     body_len = size - hdr;
@@ -573,7 +573,7 @@ Mp4EnsureParsed(Object *obj, struct Mp4Inst *inst)
         inst->mi_TrackCount = 0;
         inst->mi_HaveMoov = FALSE;
         inst->mi_MajorBrand = 0;
-        memset(inst->mi_Tracks, 0, sizeof(struct Mp4Track) * MP4_MAX_TRACKS);
+        MT_Clear(inst->mi_Tracks, sizeof(struct Mp4Track) * MP4_MAX_TRACKS);
     }
 
     if (!mp4_spool_from_source(inst, src)) {
@@ -605,5 +605,5 @@ Mp4FreeInst(struct Mp4Inst *inst)
     }
     inst->mi_TrackCount = 0;
     inst->mi_SpoolLen = 0;
-    memset(&inst->mi_Handle, 0, sizeof(inst->mi_Handle));
+    MT_Clear(&inst->mi_Handle, sizeof(inst->mi_Handle));
 }

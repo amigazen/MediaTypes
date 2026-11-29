@@ -100,7 +100,7 @@ Initlib(__REG__(a6, struct ExecBase *sysbase),
     clib->cl_Class = NULL;
 
     IntuitionBase = (struct IntuitionBase *)OpenLibrary("intuition.library", 39);
-    UtilityBase = OpenLibrary("utility.library", 37);
+    UtilityBase = OpenLibrary("utility.library", 47);
     DOSBase = OpenLibrary("dos.library", 37);
     GfxBase = OpenLibrary("graphics.library", 39);
     MediaTypesBase = OpenLibrary("mediatypes.library", 51);

@@ -95,7 +95,7 @@ Initlib(__REG__(a6, struct ExecBase *sysbase),
     libbase->lib_IdString = (APTR)libid;
 
     IntuitionBase = (struct IntuitionBase *)OpenLibrary("intuition.library", 37);
-    UtilityBase = OpenLibrary("utility.library", 37);
+    UtilityBase = OpenLibrary("utility.library", 47);
     DOSBase = OpenLibrary("dos.library", 37);
     MediaTypesBase = OpenLibrary("mediatypes.library", 51);
     if (IntuitionBase == NULL || UtilityBase == NULL || MediaTypesBase == NULL) {

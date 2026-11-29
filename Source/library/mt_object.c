@@ -16,14 +16,13 @@
 
 #include <intuition/gadgetclass.h>
 #include <intuition/cghooks.h>
-#include <string.h>
-
 #include <libraries/mediatypes.h>
 #include <libraries/mediatypesclass.h>
 #include <libraries/mtimage.h>
 #include <mediatypes/mt_internal.h>
 #include <mediatypes/compiler.h>
 
+#include <mediatypes/mt_amiga.h>
 #define G(o) ((struct Gadget *)(o))
 
 /*
@@ -45,9 +44,9 @@ mt_open_mediatype_class(STRPTR basename)
 {
     UBYTE buf[128];
 
-    strcpy(buf, "MediaTypes/");
-    strcat(buf, basename);
-    strcat(buf, ".mediatype");
+    Strncpy(buf, "MediaTypes/", sizeof(buf));
+    Strncat(buf, basename, sizeof(buf));
+    Strncat(buf, ".mediatype", sizeof(buf));
     return OpenLibrary(buf, 0);
 }
 

@@ -62,7 +62,7 @@ L_OpenLibs(VOID)
     if (DOSBase == NULL) {
         return 1;
     }
-    UtilityBase = OpenLibrary("utility.library", 37);
+    UtilityBase = OpenLibrary("utility.library", 47);
     if (UtilityBase == NULL) {
         CloseLibrary((struct Library *)DOSBase);
         DOSBase = NULL;
