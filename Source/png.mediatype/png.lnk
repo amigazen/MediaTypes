@@ -1,0 +1,8 @@
+FROM     startup.o png_class.o png_decode.o png_encode.o
+TO       png.mediatype
+NODEBUG
+LIB      pnglib/libpng.lib zlib/z.lib lib:scm881.lib lib:sc.lib
+MAP      png.map
+DEFINE   @__chkabort=@__dummy
+DEFINE   __XCEXIT=@__dummy
+NOICONS

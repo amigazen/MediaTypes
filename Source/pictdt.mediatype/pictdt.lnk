@@ -1,0 +1,8 @@
+FROM     startup.o pictdt_class.o pictdt_decode.o
+TO       pictdt.mediatype
+NODEBUG
+LIB      lib:scm881.lib lib:sc.lib
+MAP      pictdt.map
+DEFINE   @__chkabort=@__dummy
+DEFINE   __XCEXIT=@__dummy
+NOICONS

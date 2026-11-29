@@ -1,0 +1,8 @@
+FROM     startup.o mp3_class.o mp3_mpega.o
+TO       mp3.mediatype
+NODEBUG
+LIB      lib:scm881.lib lib:sc.lib
+MAP      mp3.map
+DEFINE   @__chkabort=@__dummy
+DEFINE   __XCEXIT=@__dummy
+NOICONS

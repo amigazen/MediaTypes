@@ -1,0 +1,6 @@
+FROM     LIB:c.o MediaType.o mt_probe.o mt_dtprobe.o mt_out.o
+TO       MediaType
+LIB      LIB:sc.lib LIB:amiga.lib
+MAP      MediaType.map
+NODEBUG
+NOICONS

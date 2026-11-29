@@ -1,0 +1,137 @@
+#
+# mediatypes.library build (CLib37x / SAS/C) — V51
+#
+
+CC      = sc
+LD      = slink
+
+TARGET  = mediatypes.library
+
+OBJS    = StartUp.o LibInit.o
+OBJS    = $(OBJS) mt_lib.o mt_pool.o mt_buffer.o mt_source.o mt_image.o mt_cgx.o mt_anim.o mt_job.o
+OBJS    = $(OBJS) mt_obtain.o mt_object.o mt_layout.o
+OBJS    = $(OBJS) mt_class.o mt_picture.o mt_builtin.o mt_descriptor.o mt_capability.o mt_conversion.o mt_mime.o mt_sniff.o
+OBJS    = $(OBJS) mt_stream.o mt_container.o mt_shim.o mt_filter.o
+OBJS    = $(OBJS) mt_document.o mt_music.o mt_soundtrack.o
+OBJS    = $(OBJS) mt_bridge_ff.o mt_host.o mt_error.o
+OBJS    = $(OBJS) mt_strings.o mt_misc.o mt_dtglue.o mt_metadata.o mt_interface.o
+
+CINCL   = IDIR=INCLUDE: IDIR=/include
+
+all: $(TARGET)
+
+$(TARGET): $(OBJS) smakefile.wth
+	$(LD) WITH smakefile.wth WITH LIB:utillib.with
+
+StartUp.o: StartUp.c
+	$(CC) $(CINCL) StartUp.c
+
+LibInit.o: LibInit.c
+	$(CC) $(CINCL) LibInit.c
+
+mt_lib.o: mt_lib.c
+	$(CC) $(CINCL) mt_lib.c
+
+mt_pool.o: mt_pool.c
+	$(CC) $(CINCL) mt_pool.c
+
+mt_buffer.o: mt_buffer.c
+	$(CC) $(CINCL) mt_buffer.c
+
+mt_source.o: mt_source.c
+	$(CC) $(CINCL) mt_source.c
+
+mt_image.o: mt_image.c
+	$(CC) $(CINCL) mt_image.c
+
+mt_cgx.o: mt_cgx.c mt_cgx.h
+	$(CC) $(CINCL) mt_cgx.c
+
+mt_anim.o: mt_anim.c
+	$(CC) $(CINCL) mt_anim.c
+
+mt_job.o: mt_job.c
+	$(CC) $(CINCL) mt_job.c
+
+mt_obtain.o: mt_obtain.c
+	$(CC) $(CINCL) mt_obtain.c
+
+mt_object.o: mt_object.c
+	$(CC) $(CINCL) mt_object.c
+
+mt_layout.o: mt_layout.c
+	$(CC) $(CINCL) mt_layout.c
+
+mt_class.o: mt_class.c
+	$(CC) $(CINCL) mt_class.c
+
+mt_picture.o: mt_picture.c
+	$(CC) $(CINCL) mt_picture.c
+
+mt_builtin.o: mt_builtin.c
+	$(CC) $(CINCL) mt_builtin.c
+
+mt_descriptor.o: mt_descriptor.c
+	$(CC) $(CINCL) mt_descriptor.c
+
+mt_capability.o: mt_capability.c
+	$(CC) $(CINCL) mt_capability.c
+
+mt_conversion.o: mt_conversion.c
+	$(CC) $(CINCL) mt_conversion.c
+
+mt_mime.o: mt_mime.c
+	$(CC) $(CINCL) mt_mime.c
+
+mt_sniff.o: mt_sniff.c
+	$(CC) $(CINCL) mt_sniff.c
+
+mt_stream.o: mt_stream.c
+	$(CC) $(CINCL) mt_stream.c
+
+mt_container.o: mt_container.c
+	$(CC) $(CINCL) mt_container.c
+
+mt_shim.o: mt_shim.c
+	$(CC) $(CINCL) mt_shim.c
+
+mt_filter.o: mt_filter.c
+	$(CC) $(CINCL) mt_filter.c
+
+mt_document.o: mt_document.c
+	$(CC) $(CINCL) mt_document.c
+
+mt_music.o: mt_music.c
+	$(CC) $(CINCL) mt_music.c
+
+mt_soundtrack.o: mt_soundtrack.c
+	$(CC) $(CINCL) mt_soundtrack.c
+
+mt_bridge_ff.o: mt_bridge_ff.c
+	$(CC) $(CINCL) mt_bridge_ff.c
+
+mt_host.o: mt_host.c
+	$(CC) $(CINCL) mt_host.c
+
+mt_error.o: mt_error.c
+	$(CC) $(CINCL) mt_error.c
+
+mt_strings.o: mt_strings.c
+	$(CC) $(CINCL) mt_strings.c
+
+mt_misc.o: mt_misc.c
+	$(CC) $(CINCL) mt_misc.c
+
+mt_dtglue.o: mt_dtglue.c
+	$(CC) $(CINCL) mt_dtglue.c
+
+mt_metadata.o: mt_metadata.c
+	$(CC) $(CINCL) mt_metadata.c
+
+mt_interface.o: mt_interface.c
+	$(CC) $(CINCL) mt_interface.c
+
+clean:
+	-Delete force quiet \#?.o
+	-Delete force quiet $(TARGET)
+	-Delete force quiet $(TARGET).info

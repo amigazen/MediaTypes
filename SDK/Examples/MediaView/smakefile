@@ -1,0 +1,40 @@
+#
+# MediaView — SDK example (SAS/C)
+#
+# Do NOT use PARMS=REG: CRT calls main() on the stack, and MTIID_*
+# interface vectors are __STDARGS__.  PARMS=REG is for .library / .mediatype
+# modules only (see Source/test/smakefile).
+#
+
+CC      = sc
+LN      = slink
+
+MTINC   = //Include_H
+MTSRC   = /Source/include
+
+CFLAGS  = NOSTKCHK OPTIMIZE OPTTIME CPU=68020 DEFINE=STDC \
+          IGNORE=61 IGNORE=100 \
+          INCLUDEDIR=$(MTINC) INCLUDEDIR=$(MTSRC) \
+          INCLUDEDIR=INCLUDE: INCLUDEDIR=sc:include
+
+OBJS    = mediaview.o mv_picture.o mv_meta.o mv_file.o mv_view.o mv_menu.o
+
+all: MediaView
+
+MediaView: $(OBJS) MediaView.lnk
+	$(LN) WITH MediaView.lnk
+
+.c.o:
+	$(CC) $(CFLAGS) $*.c
+
+mediaview.o: mediaview.c mediaview.h
+mv_picture.o: mv_picture.c mediaview.h
+mv_meta.o: mv_meta.c mediaview.h
+mv_file.o: mv_file.c mediaview.h
+mv_view.o: mv_view.c mediaview.h
+mv_menu.o: mv_menu.c mediaview.h
+
+clean:
+	-Delete force quiet \#?.o
+	-Delete force quiet MediaView
+	-Delete force quiet MediaView.map

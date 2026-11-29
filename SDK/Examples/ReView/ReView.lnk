@@ -1,0 +1,6 @@
+FROM     lib:c.o review.o
+TO       ReView
+NODEBUG
+LIB      lib:sc.lib lib:amiga.lib
+MAP      ReView.map
+NOICONS

@@ -1,0 +1,35 @@
+#
+# gif.mediatype — SAS/C build (GIF87a/GIF89a decode + multi-frame)
+#
+# Engine ported from AWebGo/Source/AWebGifAPL/gifsource.c (LZW + parser).
+# No third-party library — self-contained.
+#
+
+CC      = sc
+LN      = slink
+
+MTINC   = /include
+
+CFLAGS  = NOSTKCHK PARMS=REG OPTIMIZE OPTTIME CPU=68020 \
+          DEFINE=STDC \
+          INCLUDEDIR=$(MTINC) \
+          INCLUDEDIR=INCLUDE: INCLUDEDIR=sc:include
+
+OBJS    = startup.o gif_class.o gif_decode.o
+
+all: gif.mediatype
+
+gif.mediatype: $(OBJS) gif.lnk
+	$(LN) WITH gif.lnk
+
+.c.o:
+	$(CC) $(CFLAGS) $*.c
+
+startup.o: startup.c gif_class.h
+gif_class.o: gif_class.c gif_class.h
+gif_decode.o: gif_decode.c gif_class.h
+
+clean:
+	-Delete force quiet \#?.o
+	-Delete force quiet gif.mediatype
+	-Delete force quiet gif.map

@@ -1,0 +1,36 @@
+#
+# mediatype.image — BOOPSI image class (SAS/C)
+#
+# Install to CLASSES:images/mediatype.image
+#
+
+CC      = sc
+LN      = slink
+
+MTINC   = //include
+COMMON  = /common
+
+CFLAGS  = NOSTKCHK PARMS=REG OPTIMIZE OPTTIME CPU=68020 DEFINE=STDC \
+          INCLUDEDIR=$(MTINC) INCLUDEDIR=$(COMMON) \
+          INCLUDEDIR=INCLUDE: INCLUDEDIR=sc:include
+
+OBJS    = startup.o mtimage_class.o mtview_common.o
+
+all: mediatype.image
+
+mediatype.image: $(OBJS) mediatype.image.lnk
+	$(LN) WITH mediatype.image.lnk
+
+.c.o:
+	$(CC) $(CFLAGS) $*.c
+
+mtview_common.o: $(COMMON)/mtview_common.c $(COMMON)/mtview_common.h
+	$(CC) $(CFLAGS) $(COMMON)/mtview_common.c OBJECTNAME=mtview_common.o
+
+startup.o: startup.c mtimage_class.h
+mtimage_class.o: mtimage_class.c mtimage_class.h $(COMMON)/mtview_common.h
+
+clean:
+	-Delete force quiet \#?.o
+	-Delete force quiet mediatype.image
+	-Delete force quiet mediatype.image.map

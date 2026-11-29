@@ -1,0 +1,27 @@
+#
+# mttest — mediatypes.library smoke harness (SAS/C)
+#
+# Do NOT use PARMS=REG here: CRT calls main(argc,argv) on the stack.
+# PARMS=REG is for library/plugin modules only.
+#
+
+CC      = sc
+LN      = slink
+
+MTINC   = /include
+
+CFLAGS  = NOSTKCHK OPTIMIZE DEFINE=STDC \
+          INCLUDEDIR=$(MTINC) INCLUDEDIR=sc:include
+
+all: mttest
+
+mttest: mttest.o mttest.lnk
+	$(LN) WITH mttest.lnk
+
+mttest.o: mttest.c
+	$(CC) $(CFLAGS) mttest.c
+
+clean:
+	-Delete force quiet \#?.o
+	-Delete force quiet mttest
+	-Delete force quiet mttest.map

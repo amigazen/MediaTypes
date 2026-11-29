@@ -1,0 +1,8 @@
+FROM     startup.o gif_class.o gif_decode.o
+TO       gif.mediatype
+NODEBUG
+LIB      lib:scm881.lib lib:sc.lib
+MAP      gif.map
+DEFINE   @__chkabort=@__dummy
+DEFINE   __XCEXIT=@__dummy
+NOICONS

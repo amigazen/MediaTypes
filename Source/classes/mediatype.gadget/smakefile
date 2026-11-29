@@ -1,0 +1,36 @@
+#
+# mediatype.gadget — BOOPSI gadget class (SAS/C)
+#
+# Install to CLASSES:gadgets/mediatype.gadget
+#
+
+CC      = sc
+LN      = slink
+
+MTINC   = //include
+COMMON  = /common
+
+CFLAGS  = NOSTKCHK PARMS=REG OPTIMIZE OPTTIME CPU=68020 DEFINE=STDC \
+          INCLUDEDIR=$(MTINC) INCLUDEDIR=$(COMMON) \
+          INCLUDEDIR=INCLUDE: INCLUDEDIR=sc:include
+
+OBJS    = startup.o mtgadget_class.o mtview_common.o
+
+all: mediatype.gadget
+
+mediatype.gadget: $(OBJS) mediatype.gadget.lnk
+	$(LN) WITH mediatype.gadget.lnk
+
+.c.o:
+	$(CC) $(CFLAGS) $*.c
+
+mtview_common.o: $(COMMON)/mtview_common.c $(COMMON)/mtview_common.h
+	$(CC) $(CFLAGS) $(COMMON)/mtview_common.c OBJECTNAME=mtview_common.o
+
+startup.o: startup.c mtgadget_class.h
+mtgadget_class.o: mtgadget_class.c mtgadget_class.h $(COMMON)/mtview_common.h
+
+clean:
+	-Delete force quiet \#?.o
+	-Delete force quiet mediatype.gadget
+	-Delete force quiet mediatype.gadget.map

@@ -1,0 +1,6 @@
+FROM     sc:lib/c.o mttest.o
+TO       mttest
+LIB      sc:lib/sc.lib lib:amiga.lib
+MAP      mttest.map
+NODEBUG
+NOICONS

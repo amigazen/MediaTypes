@@ -1,0 +1,6 @@
+FROM     LIB:c.o mediaview.o mv_picture.o mv_meta.o mv_file.o mv_view.o mv_menu.o
+TO       MediaView
+LIB      LIB:sc.lib LIB:scm881.lib
+MAP      MediaView.map
+NOICONS
+ADDSYM

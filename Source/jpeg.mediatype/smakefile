@@ -1,0 +1,162 @@
+#
+# jpeg.mediatype — self-contained SAS/C build (decode + encode)
+#
+# Local copy:
+#   jpeglib/  ← AWebGo/Source/AWebJfifAPL/jpeglib (+ jconfig from plugin)
+#
+
+CC      = sc
+LN      = slink
+AR      = oml
+
+JPEGLIB = jpeglib
+MTINC   = /include
+
+# Headers live only under jpeglib/.  A parent-dir jerror.h (as in
+# AWebJfifAPL) is an older incomplete copy; SAS/C searches cwd first and
+# will then miss JERR_BAD_HUFF_TABLE / JTRC_THUMB_* in jdmarker.c.
+#
+# CPU=68020 matches AWebJfifAPL / libjpeg SHORTxSHORT_32.
+CFLAGS  = NOSTKCHK PARMS=REG OPTIMIZE OPTTIME CPU=68020 \
+          DEFINE=STDC IGNORE=104 IGNORE=304 IGNORE=306 \
+          INCLUDEDIR=$(JPEGLIB) INCLUDEDIR=$(MTINC) \
+          INCLUDEDIR=INCLUDE: INCLUDEDIR=sc:include
+
+JCFLAGS = NOSTKCHK PARMS=REG OPTIMIZE OPTTIME CPU=68020 \
+          DEFINE=STDC IGNORE=104 IGNORE=304 IGNORE=306 \
+          INCLUDEDIR=$(JPEGLIB) INCLUDEDIR=sc:include
+
+# Decompress + compress + common. Memory manager: jmemnobs (no T: temps).
+JPEG_OBJS = \
+    $(JPEGLIB)/jdapimin.o $(JPEGLIB)/jdapistd.o $(JPEGLIB)/jdtrans.o \
+    $(JPEGLIB)/jdatasrc.o $(JPEGLIB)/jdmaster.o $(JPEGLIB)/jdinput.o \
+    $(JPEGLIB)/jdmarker.o $(JPEGLIB)/jdhuff.o $(JPEGLIB)/jdphuff.o \
+    $(JPEGLIB)/jdmainct.o $(JPEGLIB)/jdcoefct.o $(JPEGLIB)/jdpostct.o \
+    $(JPEGLIB)/jddctmgr.o $(JPEGLIB)/jidctfst.o $(JPEGLIB)/jidctflt.o \
+    $(JPEGLIB)/jidctint.o $(JPEGLIB)/jidctred.o $(JPEGLIB)/jdsample.o \
+    $(JPEGLIB)/jdcolor.o $(JPEGLIB)/jquant1.o $(JPEGLIB)/jquant2.o \
+    $(JPEGLIB)/jdmerge.o \
+    $(JPEGLIB)/jcapimin.o $(JPEGLIB)/jcapistd.o $(JPEGLIB)/jctrans.o \
+    $(JPEGLIB)/jcparam.o $(JPEGLIB)/jcmaster.o $(JPEGLIB)/jcmarker.o \
+    $(JPEGLIB)/jcmainct.o $(JPEGLIB)/jcprepct.o $(JPEGLIB)/jccoefct.o \
+    $(JPEGLIB)/jccolor.o $(JPEGLIB)/jcsample.o $(JPEGLIB)/jcdctmgr.o \
+    $(JPEGLIB)/jfdctfst.o $(JPEGLIB)/jfdctflt.o $(JPEGLIB)/jfdctint.o \
+    $(JPEGLIB)/jchuff.o $(JPEGLIB)/jcphuff.o $(JPEGLIB)/jcinit.o \
+    $(JPEGLIB)/jcomapi.o $(JPEGLIB)/jutils.o $(JPEGLIB)/jerror.o \
+    $(JPEGLIB)/jmemmgr.o $(JPEGLIB)/jmemnobs.o
+
+OBJS    = startup.o jpeg_class.o jpeg_decode.o jpeg_encode.o
+
+all: jpeg.mediatype
+
+jpeg.mediatype: $(OBJS) $(JPEGLIB)/libjpeg.lib jpeg.lnk
+	$(LN) WITH jpeg.lnk
+
+$(JPEGLIB)/libjpeg.lib: $(JPEG_OBJS)
+	$(AR) $(JPEGLIB)/libjpeg.lib r $(JPEG_OBJS)
+
+.c.o:
+	$(CC) $(CFLAGS) $*.c
+
+$(JPEGLIB)/jdapimin.o: $(JPEGLIB)/jdapimin.c
+	$(CC) $(JCFLAGS) $(JPEGLIB)/jdapimin.c OBJECTNAME=$(JPEGLIB)/jdapimin.o
+$(JPEGLIB)/jdapistd.o: $(JPEGLIB)/jdapistd.c
+	$(CC) $(JCFLAGS) $(JPEGLIB)/jdapistd.c OBJECTNAME=$(JPEGLIB)/jdapistd.o
+$(JPEGLIB)/jdtrans.o: $(JPEGLIB)/jdtrans.c
+	$(CC) $(JCFLAGS) $(JPEGLIB)/jdtrans.c OBJECTNAME=$(JPEGLIB)/jdtrans.o
+$(JPEGLIB)/jdatasrc.o: $(JPEGLIB)/jdatasrc.c
+	$(CC) $(JCFLAGS) $(JPEGLIB)/jdatasrc.c OBJECTNAME=$(JPEGLIB)/jdatasrc.o
+$(JPEGLIB)/jdmaster.o: $(JPEGLIB)/jdmaster.c
+	$(CC) $(JCFLAGS) $(JPEGLIB)/jdmaster.c OBJECTNAME=$(JPEGLIB)/jdmaster.o
+$(JPEGLIB)/jdinput.o: $(JPEGLIB)/jdinput.c
+	$(CC) $(JCFLAGS) $(JPEGLIB)/jdinput.c OBJECTNAME=$(JPEGLIB)/jdinput.o
+$(JPEGLIB)/jdmarker.o: $(JPEGLIB)/jdmarker.c
+	$(CC) $(JCFLAGS) $(JPEGLIB)/jdmarker.c OBJECTNAME=$(JPEGLIB)/jdmarker.o
+$(JPEGLIB)/jdhuff.o: $(JPEGLIB)/jdhuff.c
+	$(CC) $(JCFLAGS) $(JPEGLIB)/jdhuff.c OBJECTNAME=$(JPEGLIB)/jdhuff.o
+$(JPEGLIB)/jdphuff.o: $(JPEGLIB)/jdphuff.c
+	$(CC) $(JCFLAGS) $(JPEGLIB)/jdphuff.c OBJECTNAME=$(JPEGLIB)/jdphuff.o
+$(JPEGLIB)/jdmainct.o: $(JPEGLIB)/jdmainct.c
+	$(CC) $(JCFLAGS) $(JPEGLIB)/jdmainct.c OBJECTNAME=$(JPEGLIB)/jdmainct.o
+$(JPEGLIB)/jdcoefct.o: $(JPEGLIB)/jdcoefct.c
+	$(CC) $(JCFLAGS) $(JPEGLIB)/jdcoefct.c OBJECTNAME=$(JPEGLIB)/jdcoefct.o
+$(JPEGLIB)/jdpostct.o: $(JPEGLIB)/jdpostct.c
+	$(CC) $(JCFLAGS) $(JPEGLIB)/jdpostct.c OBJECTNAME=$(JPEGLIB)/jdpostct.o
+$(JPEGLIB)/jddctmgr.o: $(JPEGLIB)/jddctmgr.c
+	$(CC) $(JCFLAGS) $(JPEGLIB)/jddctmgr.c OBJECTNAME=$(JPEGLIB)/jddctmgr.o
+$(JPEGLIB)/jidctfst.o: $(JPEGLIB)/jidctfst.c
+	$(CC) $(JCFLAGS) $(JPEGLIB)/jidctfst.c OBJECTNAME=$(JPEGLIB)/jidctfst.o
+$(JPEGLIB)/jidctflt.o: $(JPEGLIB)/jidctflt.c
+	$(CC) $(JCFLAGS) $(JPEGLIB)/jidctflt.c OBJECTNAME=$(JPEGLIB)/jidctflt.o
+$(JPEGLIB)/jidctint.o: $(JPEGLIB)/jidctint.c
+	$(CC) $(JCFLAGS) $(JPEGLIB)/jidctint.c OBJECTNAME=$(JPEGLIB)/jidctint.o
+$(JPEGLIB)/jidctred.o: $(JPEGLIB)/jidctred.c
+	$(CC) $(JCFLAGS) $(JPEGLIB)/jidctred.c OBJECTNAME=$(JPEGLIB)/jidctred.o
+$(JPEGLIB)/jdsample.o: $(JPEGLIB)/jdsample.c
+	$(CC) $(JCFLAGS) $(JPEGLIB)/jdsample.c OBJECTNAME=$(JPEGLIB)/jdsample.o
+$(JPEGLIB)/jdcolor.o: $(JPEGLIB)/jdcolor.c
+	$(CC) $(JCFLAGS) $(JPEGLIB)/jdcolor.c OBJECTNAME=$(JPEGLIB)/jdcolor.o
+$(JPEGLIB)/jquant1.o: $(JPEGLIB)/jquant1.c
+	$(CC) $(JCFLAGS) $(JPEGLIB)/jquant1.c OBJECTNAME=$(JPEGLIB)/jquant1.o
+$(JPEGLIB)/jquant2.o: $(JPEGLIB)/jquant2.c
+	$(CC) $(JCFLAGS) $(JPEGLIB)/jquant2.c OBJECTNAME=$(JPEGLIB)/jquant2.o
+$(JPEGLIB)/jdmerge.o: $(JPEGLIB)/jdmerge.c
+	$(CC) $(JCFLAGS) $(JPEGLIB)/jdmerge.c OBJECTNAME=$(JPEGLIB)/jdmerge.o
+$(JPEGLIB)/jcapimin.o: $(JPEGLIB)/jcapimin.c
+	$(CC) $(JCFLAGS) $(JPEGLIB)/jcapimin.c OBJECTNAME=$(JPEGLIB)/jcapimin.o
+$(JPEGLIB)/jcapistd.o: $(JPEGLIB)/jcapistd.c
+	$(CC) $(JCFLAGS) $(JPEGLIB)/jcapistd.c OBJECTNAME=$(JPEGLIB)/jcapistd.o
+$(JPEGLIB)/jctrans.o: $(JPEGLIB)/jctrans.c
+	$(CC) $(JCFLAGS) $(JPEGLIB)/jctrans.c OBJECTNAME=$(JPEGLIB)/jctrans.o
+$(JPEGLIB)/jcparam.o: $(JPEGLIB)/jcparam.c
+	$(CC) $(JCFLAGS) $(JPEGLIB)/jcparam.c OBJECTNAME=$(JPEGLIB)/jcparam.o
+$(JPEGLIB)/jcmaster.o: $(JPEGLIB)/jcmaster.c
+	$(CC) $(JCFLAGS) $(JPEGLIB)/jcmaster.c OBJECTNAME=$(JPEGLIB)/jcmaster.o
+$(JPEGLIB)/jcmarker.o: $(JPEGLIB)/jcmarker.c
+	$(CC) $(JCFLAGS) $(JPEGLIB)/jcmarker.c OBJECTNAME=$(JPEGLIB)/jcmarker.o
+$(JPEGLIB)/jcmainct.o: $(JPEGLIB)/jcmainct.c
+	$(CC) $(JCFLAGS) $(JPEGLIB)/jcmainct.c OBJECTNAME=$(JPEGLIB)/jcmainct.o
+$(JPEGLIB)/jcprepct.o: $(JPEGLIB)/jcprepct.c
+	$(CC) $(JCFLAGS) $(JPEGLIB)/jcprepct.c OBJECTNAME=$(JPEGLIB)/jcprepct.o
+$(JPEGLIB)/jccoefct.o: $(JPEGLIB)/jccoefct.c
+	$(CC) $(JCFLAGS) $(JPEGLIB)/jccoefct.c OBJECTNAME=$(JPEGLIB)/jccoefct.o
+$(JPEGLIB)/jccolor.o: $(JPEGLIB)/jccolor.c
+	$(CC) $(JCFLAGS) $(JPEGLIB)/jccolor.c OBJECTNAME=$(JPEGLIB)/jccolor.o
+$(JPEGLIB)/jcsample.o: $(JPEGLIB)/jcsample.c
+	$(CC) $(JCFLAGS) $(JPEGLIB)/jcsample.c OBJECTNAME=$(JPEGLIB)/jcsample.o
+$(JPEGLIB)/jcdctmgr.o: $(JPEGLIB)/jcdctmgr.c
+	$(CC) $(JCFLAGS) $(JPEGLIB)/jcdctmgr.c OBJECTNAME=$(JPEGLIB)/jcdctmgr.o
+$(JPEGLIB)/jfdctfst.o: $(JPEGLIB)/jfdctfst.c
+	$(CC) $(JCFLAGS) $(JPEGLIB)/jfdctfst.c OBJECTNAME=$(JPEGLIB)/jfdctfst.o
+$(JPEGLIB)/jfdctflt.o: $(JPEGLIB)/jfdctflt.c
+	$(CC) $(JCFLAGS) $(JPEGLIB)/jfdctflt.c OBJECTNAME=$(JPEGLIB)/jfdctflt.o
+$(JPEGLIB)/jfdctint.o: $(JPEGLIB)/jfdctint.c
+	$(CC) $(JCFLAGS) $(JPEGLIB)/jfdctint.c OBJECTNAME=$(JPEGLIB)/jfdctint.o
+$(JPEGLIB)/jchuff.o: $(JPEGLIB)/jchuff.c
+	$(CC) $(JCFLAGS) $(JPEGLIB)/jchuff.c OBJECTNAME=$(JPEGLIB)/jchuff.o
+$(JPEGLIB)/jcphuff.o: $(JPEGLIB)/jcphuff.c
+	$(CC) $(JCFLAGS) $(JPEGLIB)/jcphuff.c OBJECTNAME=$(JPEGLIB)/jcphuff.o
+$(JPEGLIB)/jcinit.o: $(JPEGLIB)/jcinit.c
+	$(CC) $(JCFLAGS) $(JPEGLIB)/jcinit.c OBJECTNAME=$(JPEGLIB)/jcinit.o
+$(JPEGLIB)/jcomapi.o: $(JPEGLIB)/jcomapi.c
+	$(CC) $(JCFLAGS) $(JPEGLIB)/jcomapi.c OBJECTNAME=$(JPEGLIB)/jcomapi.o
+$(JPEGLIB)/jutils.o: $(JPEGLIB)/jutils.c
+	$(CC) $(JCFLAGS) $(JPEGLIB)/jutils.c OBJECTNAME=$(JPEGLIB)/jutils.o
+$(JPEGLIB)/jerror.o: $(JPEGLIB)/jerror.c
+	$(CC) $(JCFLAGS) $(JPEGLIB)/jerror.c OBJECTNAME=$(JPEGLIB)/jerror.o
+$(JPEGLIB)/jmemmgr.o: $(JPEGLIB)/jmemmgr.c
+	$(CC) $(JCFLAGS) $(JPEGLIB)/jmemmgr.c OBJECTNAME=$(JPEGLIB)/jmemmgr.o
+$(JPEGLIB)/jmemnobs.o: $(JPEGLIB)/jmemnobs.c
+	$(CC) $(JCFLAGS) $(JPEGLIB)/jmemnobs.c OBJECTNAME=$(JPEGLIB)/jmemnobs.o
+
+startup.o: startup.c jpeg_class.h
+jpeg_class.o: jpeg_class.c jpeg_class.h
+jpeg_decode.o: jpeg_decode.c jpeg_class.h
+jpeg_encode.o: jpeg_encode.c jpeg_class.h
+
+clean:
+	-Delete force quiet \#?.o
+	-Delete force quiet $(JPEGLIB)/\#?.o
+	-Delete force quiet $(JPEGLIB)/libjpeg.lib
+	-Delete force quiet jpeg.mediatype
+	-Delete force quiet jpeg.map

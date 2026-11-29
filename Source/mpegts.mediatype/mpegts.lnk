@@ -1,0 +1,8 @@
+FROM     startup.o mpegts_class.o mpegts_parse.o
+TO       mpegts.mediatype
+NODEBUG
+LIB      lib:scm881.lib lib:sc.lib
+MAP      mpegts.map
+DEFINE   @__chkabort=@__dummy
+DEFINE   __XCEXIT=@__dummy
+NOICONS

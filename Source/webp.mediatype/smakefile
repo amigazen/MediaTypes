@@ -1,0 +1,127 @@
+#
+# webp.mediatype — SAS/C build (libwebp 0.2.0 decode)
+#
+# Vendored from AWebGo/Source/AWebWebpAPL/webplib (decoder-only).
+# Build libwebp first (smake in webplib/), then this plugin.
+#
+
+CC      = sc
+LN      = slink
+AR      = oml
+
+WEBPLIB = webplib
+MTINC   = /include
+
+CFLAGS  = NOSTKCHK PARMS=REG OPTIMIZE OPTTIME CPU=68020 \
+          DEFINE=STDC IGNORE=100 IGNORE=225 \
+          INCLUDEDIR=$(WEBPLIB) INCLUDEDIR=$(MTINC) \
+          INCLUDEDIR=INCLUDE: INCLUDEDIR=sc:include
+
+WCFLAGS = NOSTKCHK PARMS=REG MemorySize=h ppbuf=32768 \
+          OPTIMIZE OPTGO OPTPEEP OPTINLOCAL OPTINL \
+          OPTLOOP OPTRDEP=4 OPTDEP=4 OPTCOMP=4 \
+          IGNORE=63 IGNORE=79 IGNORE=85 \
+          IGNORE=100 IGNORE=104 IGNORE=193 \
+          IGNORE=304 IGNORE=306 IGNORE=308 \
+          IGNORE=315 IGNORE=316 \
+          INCLUDEDIR=$(WEBPLIB) \
+          DEFINE=CPU="68020" CPU=68020
+
+DEC_OBJS = $(WEBPLIB)/dec/alpha.o $(WEBPLIB)/dec/buffer.o \
+           $(WEBPLIB)/dec/frame.o $(WEBPLIB)/dec/idec.o \
+           $(WEBPLIB)/dec/io.o $(WEBPLIB)/dec/layer.o \
+           $(WEBPLIB)/dec/quant.o $(WEBPLIB)/dec/tree.o \
+           $(WEBPLIB)/dec/vp8.o $(WEBPLIB)/dec/vp8l.o \
+           $(WEBPLIB)/dec/webp.o
+
+DSP_OBJS = $(WEBPLIB)/dsp/cpu.o $(WEBPLIB)/dsp/dec.o \
+           $(WEBPLIB)/dsp/lossless.o $(WEBPLIB)/dsp/upsampling.o \
+           $(WEBPLIB)/dsp/yuv.o
+
+UTILS_OBJS = $(WEBPLIB)/utils/bit_reader.o $(WEBPLIB)/utils/color_cache.o \
+             $(WEBPLIB)/utils/filters.o $(WEBPLIB)/utils/huffman.o \
+             $(WEBPLIB)/utils/quant_levels_dec.o $(WEBPLIB)/utils/rescaler.o \
+             $(WEBPLIB)/utils/thread.o $(WEBPLIB)/utils/utils.o
+
+WEBP_OBJS = $(DEC_OBJS) $(DSP_OBJS) $(UTILS_OBJS)
+
+OBJS    = startup.o webp_class.o webp_decode.o
+
+all: webp.mediatype
+
+webp.mediatype: $(OBJS) $(WEBPLIB)/libwebp.lib webp.lnk
+	$(LN) WITH webp.lnk
+
+$(WEBPLIB)/libwebp.lib: $(WEBP_OBJS)
+	-Delete force quiet $(WEBPLIB)/libwebp.lib
+	$(AR) $(WEBPLIB)/libwebp.lib r $(WEBP_OBJS)
+
+$(WEBPLIB)/dec/alpha.o: $(WEBPLIB)/dec/alpha.c
+	$(CC) $(WCFLAGS) $(WEBPLIB)/dec/alpha.c OBJECTNAME=$(WEBPLIB)/dec/alpha.o
+$(WEBPLIB)/dec/buffer.o: $(WEBPLIB)/dec/buffer.c
+	$(CC) $(WCFLAGS) $(WEBPLIB)/dec/buffer.c OBJECTNAME=$(WEBPLIB)/dec/buffer.o
+$(WEBPLIB)/dec/frame.o: $(WEBPLIB)/dec/frame.c
+	$(CC) $(WCFLAGS) $(WEBPLIB)/dec/frame.c OBJECTNAME=$(WEBPLIB)/dec/frame.o
+$(WEBPLIB)/dec/idec.o: $(WEBPLIB)/dec/idec.c
+	$(CC) $(WCFLAGS) $(WEBPLIB)/dec/idec.c OBJECTNAME=$(WEBPLIB)/dec/idec.o
+$(WEBPLIB)/dec/io.o: $(WEBPLIB)/dec/io.c
+	$(CC) $(WCFLAGS) $(WEBPLIB)/dec/io.c OBJECTNAME=$(WEBPLIB)/dec/io.o
+$(WEBPLIB)/dec/layer.o: $(WEBPLIB)/dec/layer.c
+	$(CC) $(WCFLAGS) $(WEBPLIB)/dec/layer.c OBJECTNAME=$(WEBPLIB)/dec/layer.o
+$(WEBPLIB)/dec/quant.o: $(WEBPLIB)/dec/quant.c
+	$(CC) $(WCFLAGS) $(WEBPLIB)/dec/quant.c OBJECTNAME=$(WEBPLIB)/dec/quant.o
+$(WEBPLIB)/dec/tree.o: $(WEBPLIB)/dec/tree.c
+	$(CC) $(WCFLAGS) $(WEBPLIB)/dec/tree.c OBJECTNAME=$(WEBPLIB)/dec/tree.o
+$(WEBPLIB)/dec/vp8.o: $(WEBPLIB)/dec/vp8.c
+	$(CC) $(WCFLAGS) $(WEBPLIB)/dec/vp8.c OBJECTNAME=$(WEBPLIB)/dec/vp8.o
+$(WEBPLIB)/dec/vp8l.o: $(WEBPLIB)/dec/vp8l.c
+	$(CC) $(WCFLAGS) $(WEBPLIB)/dec/vp8l.c OBJECTNAME=$(WEBPLIB)/dec/vp8l.o
+$(WEBPLIB)/dec/webp.o: $(WEBPLIB)/dec/webp.c
+	$(CC) $(WCFLAGS) $(WEBPLIB)/dec/webp.c OBJECTNAME=$(WEBPLIB)/dec/webp.o
+
+$(WEBPLIB)/dsp/cpu.o: $(WEBPLIB)/dsp/cpu.c
+	$(CC) $(WCFLAGS) $(WEBPLIB)/dsp/cpu.c OBJECTNAME=$(WEBPLIB)/dsp/cpu.o
+$(WEBPLIB)/dsp/dec.o: $(WEBPLIB)/dsp/dec.c
+	$(CC) $(WCFLAGS) $(WEBPLIB)/dsp/dec.c OBJECTNAME=$(WEBPLIB)/dsp/dec.o
+$(WEBPLIB)/dsp/lossless.o: $(WEBPLIB)/dsp/lossless.c
+	$(CC) $(WCFLAGS) $(WEBPLIB)/dsp/lossless.c OBJECTNAME=$(WEBPLIB)/dsp/lossless.o
+$(WEBPLIB)/dsp/upsampling.o: $(WEBPLIB)/dsp/upsampling.c
+	$(CC) $(WCFLAGS) $(WEBPLIB)/dsp/upsampling.c OBJECTNAME=$(WEBPLIB)/dsp/upsampling.o
+$(WEBPLIB)/dsp/yuv.o: $(WEBPLIB)/dsp/yuv.c
+	$(CC) $(WCFLAGS) $(WEBPLIB)/dsp/yuv.c OBJECTNAME=$(WEBPLIB)/dsp/yuv.o
+
+$(WEBPLIB)/utils/bit_reader.o: $(WEBPLIB)/utils/bit_reader.c
+	$(CC) $(WCFLAGS) $(WEBPLIB)/utils/bit_reader.c OBJECTNAME=$(WEBPLIB)/utils/bit_reader.o
+$(WEBPLIB)/utils/color_cache.o: $(WEBPLIB)/utils/color_cache.c
+	$(CC) $(WCFLAGS) $(WEBPLIB)/utils/color_cache.c OBJECTNAME=$(WEBPLIB)/utils/color_cache.o
+$(WEBPLIB)/utils/filters.o: $(WEBPLIB)/utils/filters.c
+	$(CC) $(WCFLAGS) $(WEBPLIB)/utils/filters.c OBJECTNAME=$(WEBPLIB)/utils/filters.o
+$(WEBPLIB)/utils/huffman.o: $(WEBPLIB)/utils/huffman.c
+	$(CC) $(WCFLAGS) $(WEBPLIB)/utils/huffman.c OBJECTNAME=$(WEBPLIB)/utils/huffman.o
+$(WEBPLIB)/utils/quant_levels_dec.o: $(WEBPLIB)/utils/quant_levels_dec.c
+	$(CC) $(WCFLAGS) $(WEBPLIB)/utils/quant_levels_dec.c OBJECTNAME=$(WEBPLIB)/utils/quant_levels_dec.o
+$(WEBPLIB)/utils/rescaler.o: $(WEBPLIB)/utils/rescaler.c
+	$(CC) $(WCFLAGS) $(WEBPLIB)/utils/rescaler.c OBJECTNAME=$(WEBPLIB)/utils/rescaler.o
+$(WEBPLIB)/utils/thread.o: $(WEBPLIB)/utils/thread.c
+	$(CC) $(WCFLAGS) $(WEBPLIB)/utils/thread.c OBJECTNAME=$(WEBPLIB)/utils/thread.o
+$(WEBPLIB)/utils/utils.o: $(WEBPLIB)/utils/utils.c
+	$(CC) $(WCFLAGS) $(WEBPLIB)/utils/utils.c OBJECTNAME=$(WEBPLIB)/utils/utils.o
+
+.c.o:
+	$(CC) $(CFLAGS) $*.c
+
+startup.o: startup.c webp_class.h
+webp_class.o: webp_class.c webp_class.h
+webp_decode.o: webp_decode.c webp_class.h
+
+clean:
+	-Delete force quiet \#?.o
+	-Delete force quiet $(WEBPLIB)/dec/\#?.o
+	-Delete force quiet $(WEBPLIB)/dsp/\#?.o
+	-Delete force quiet $(WEBPLIB)/utils/\#?.o
+	-Delete force quiet $(WEBPLIB)/libwebp.lib
+	-Delete force quiet webp.mediatype
+	-Delete force quiet webp.map
+
+rebuild: clean
+	smake all

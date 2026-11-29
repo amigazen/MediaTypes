@@ -1,0 +1,224 @@
+==id $VER: mediatypes_lib.sfd 51.2 (13.11.2026)
+*"mediatypes.library"
+==base _MediaTypesBase
+==basetype struct Library *
+==libname mediatypes.library
+==include <exec/types.h>
+==include <exec/ports.h>
+==include <exec/tasks.h>
+==include <dos/dos.h>
+==include <intuition/intuition.h>
+==include <intuition/classes.h>
+==include <intuition/classusr.h>
+==include <intuition/gadgetclass.h>
+==include <graphics/gfx.h>
+==include <utility/tagitem.h>
+==include <libraries/mediatypes.h>
+==include <libraries/mediatypesclass.h>
+==include <libraries/metadataclass.h>
+==include <libraries/mtbuffer.h>
+==include <libraries/mtsource.h>
+==include <libraries/mtimage.h>
+==include <libraries/mtinterface.h>
+==typedef Object
+==typedef Msg
+==typedef Class
+==typedef Tag
+==bias 30
+==public
+==version 51
+==private
+* Reserved ARexx/dispatch slot (FuncTab[0] / LVO -30)
+LONG MTRLDispatch(APTR rmsg, STRPTR *result) (a0,a1)
+==public
+*
+* Common / performance block
+*
+struct MTLibraryInfo *ObtainMTLibraryInfo() ()
+struct MTBuffer *CreateMTBufferA(struct TagItem *attrs) (a0)
+==varargs
+struct MTBuffer *CreateMTBuffer(...) (a0)
+VOID RetainMTBuffer(struct MTBuffer *buf) (a0)
+VOID ReleaseMTBuffer(struct MTBuffer *buf) (a0)
+LONG GrantMTBuffer(struct MTBuffer *buf, struct Task *dest) (a0,a1)
+struct MTSource *CreateMTSourceA(struct TagItem *attrs) (a0)
+==varargs
+struct MTSource *CreateMTSource(...) (a0)
+VOID DisposeMTSource(struct MTSource *src) (a0)
+LONG PushMTBuffer(struct MTSource *src, struct MTBuffer *buf, ULONG flags) (a0,a1,d0)
+APTR PeekMTSource(struct MTSource *src, ULONG *avail) (a0,a1)
+VOID ConsumeMTSource(struct MTSource *src, ULONG n) (a0,d0)
+LONG WaitMTSource(struct MTSource *src, ULONG need, ULONG flags) (a0,d0,d1)
+struct MTJob *SubmitMTJobA(struct TagItem *attrs) (a0)
+==varargs
+struct MTJob *SubmitMTJob(...) (a0)
+VOID AbortMTJob(struct MTJob *job) (a0)
+struct MTEvent *GetMTEvent(struct MsgPort *port) (a0)
+VOID ReplyMTEvent(struct MTEvent *ev) (a0)
+LONG DrawMTImageA(struct RastPort *rp, struct MTImage *img, struct Rectangle *srcRect, struct Rectangle *dstRect, struct TagItem *attrs) (a0,a1,a2,a3,a4)
+==varargs
+LONG DrawMTImage(struct RastPort *rp, struct MTImage *img, struct Rectangle *srcRect, struct Rectangle *dstRect, ...) (a0,a1,a2,a3,a4)
+struct MTImage *ObtainMTImageA(Object *o, struct TagItem *attrs) (a0,a1)
+==varargs
+struct MTImage *ObtainMTImage(Object *o, ...) (a0,a1)
+VOID ReleaseMTImage(struct MTImage *img) (a0)
+struct MTImage *ObtainMTThumbnailA(Object *o, struct TagItem *attrs) (a0,a1)
+==varargs
+struct MTImage *ObtainMTThumbnail(Object *o, ...) (a0,a1)
+ULONG PurgeMTMemoryA(struct TagItem *attrs) (a0)
+==varargs
+ULONG PurgeMTMemory(...) (a0)
+VOID SetMTMemoryBudgetA(struct TagItem *attrs) (a0)
+==varargs
+VOID SetMTMemoryBudget(...) (a0)
+*
+* Datatypes-compatible block (relative order preserved)
+*
+struct MediaType *ObtainMediaTypeA(ULONG type, APTR handle, struct TagItem *attrs) (d0,a0,a1)
+==varargs
+struct MediaType *ObtainMediaType(ULONG type, APTR handle, ...) (d0,a0,a1)
+VOID ReleaseMediaType(struct MediaType *mt) (a0)
+Object *NewMTObjectA(APTR name, struct TagItem *attrs) (d0,a0)
+==varargs
+Object *NewMTObject(APTR name, ...) (d0,a0)
+VOID DisposeMTObject(Object *o) (a0)
+ULONG SetMTAttrsA(Object *o, struct Window *win, struct Requester *req, struct TagItem *attrs) (a0,a1,a2,a3)
+==varargs
+ULONG SetMTAttrs(Object *o, struct Window *win, struct Requester *req, ...) (a0,a1,a2,a3)
+ULONG GetMTAttrsA(Object *o, struct TagItem *attrs) (a0,a2)
+==varargs
+ULONG GetMTAttrs(Object *o, ...) (a0,a2)
+LONG AddMTObject(struct Window *win, struct Requester *req, Object *o, LONG pos) (a0,a1,a2,d0)
+VOID RefreshMTObjectA(Object *o, struct Window *win, struct Requester *req, struct TagItem *attrs) (a0,a1,a2,a3)
+==varargs
+VOID RefreshMTObject(Object *o, struct Window *win, struct Requester *req, ...) (a0,a1,a2,a3)
+ULONG DoMTAsyncLayout(Object *o, struct gpLayout *gpl) (a0,a1)
+ULONG DoMTMethodA(Object *o, struct Window *win, struct Requester *req, Msg msg) (a0,a1,a2,a3)
+LONG RemoveMTObject(struct Window *win, Object *o) (a0,a1)
+ULONG *GetMTMethods(Object *o) (a0)
+struct MTMethods *GetMTTriggerMethods(Object *o) (a0)
+ULONG PrintMTObjectA(Object *o, struct Window *w, struct Requester *r, struct mtPrint *msg) (a0,a1,a2,a3)
+APTR ObtainMTDrawInfoA(Object *o, struct TagItem *attrs) (a0,a1)
+==varargs
+APTR ObtainMTDrawInfo(Object *o, ...) (a0,a1)
+ULONG DrawMTObjectA(struct RastPort *rp, Object *o, LONG x, LONG y, LONG w, LONG h, LONG th, LONG tv, struct TagItem *attrs) (a0,a1,d0,d1,d2,d3,d4,d5,a2)
+==varargs
+ULONG DrawMTObject(struct RastPort *rp, Object *o, LONG x, LONG y, LONG w, LONG h, LONG th, LONG tv, ...) (a0,a1,d0,d1,d2,d3,d4,d5,a2)
+VOID ReleaseMTDrawInfo(Object *o, APTR handle) (a0,a1)
+STRPTR GetMTString(ULONG id) (d0)
+struct MediaType *LockMediaType(STRPTR basename) (a0)
+VOID UnlockMediaType(struct MediaType *mt) (a0)
+struct ToolNode *FindMTToolNodeA(struct List *toollist, struct TagItem *attrs) (a0,a1)
+==varargs
+struct ToolNode *FindMTToolNode(struct List *toollist, ...) (a0,a1)
+ULONG LaunchMTToolA(struct Tool *tool, STRPTR project, struct TagItem *attrs) (a0,a1,a2)
+==varargs
+ULONG LaunchMTTool(struct Tool *tool, STRPTR project, ...) (a0,a1,a2)
+struct MediaType *ExamineMT(BPTR lock, struct FileInfoBlock *fib) (a0,a1)
+ULONG DoMTDomainA(Object *o, struct Window *w, struct Requester *r, struct RastPort *rp, ULONG which, struct IBox *domain, struct TagItem *attrs) (a0,a1,a2,a3,d0,a4,a5)
+==varargs
+ULONG DoMTDomain(Object *o, struct Window *w, struct Requester *r, struct RastPort *rp, ULONG which, struct IBox *domain, ...) (a0,a1,a2,a3,d0,a4,a5)
+ULONG *FindMTMethod(ULONG *methods, ULONG id) (a0,a1)
+struct MTMethod *FindMTTriggerMethod(struct MTMethod *methods, STRPTR command, ULONG id) (a0,a1,d0)
+ULONG *CopyMTMethods(ULONG *methods, ULONG *inc, ULONG *exc) (a0,a1,a2)
+struct MTMethod *CopyMTTriggerMethods(struct MTMethod *methods, struct MTMethod *inc, struct MTMethod *exc) (a0,a1,a2)
+VOID FreeMTMethods(APTR m) (a0)
+ULONG GetMTTriggerMethodDataFlags(struct MTMethod *m) (a0)
+ULONG SaveMTObjectA(Object *o, struct Window *w, struct Requester *r, STRPTR file, ULONG mode, BOOL saveicon, struct TagItem *attrs) (a0,a1,a2,a3,d0,d1,a4)
+==varargs
+ULONG SaveMTObject(Object *o, struct Window *w, struct Requester *r, STRPTR file, ULONG mode, BOOL saveicon, ...) (a0,a1,a2,a3,d0,d1,a4)
+LONG StartMTDragSelect(Object *o, struct Window *w, struct gpInput *gpi) (a0,a1,a2)
+*
+* Streaming / MIME / metadata extensions
+*
+LONG PushMTData(Object *o, APTR data, ULONG len, ULONG flags) (a0,a1,d0,d1)
+LONG FlushMTData(Object *o) (a0)
+LONG AbortMTLoad(Object *o) (a0)
+LONG GetMTContainerInfoA(Object *o, struct TagItem *attrs) (a0,a1)
+==varargs
+LONG GetMTContainerInfo(Object *o, ...) (a0,a1)
+Object *NewMTSubstreamObjectA(Object *container, ULONG index, struct TagItem *attrs) (a0,d0,a1)
+==varargs
+Object *NewMTSubstreamObject(Object *container, ULONG index, ...) (a0,d0,a1)
+struct MediaType *FindMediaTypeByMIMEA(STRPTR mime, struct TagItem *attrs) (a0,a1)
+==varargs
+struct MediaType *FindMediaTypeByMIME(STRPTR mime, ...) (a0,a1)
+LONG AddMTMimeAlias(struct MediaType *mt, STRPTR mime) (a0,a1)
+struct MediaType *SniffMediaTypeA(APTR buf, ULONG len, struct TagItem *attrs) (a0,d0,a1)
+==varargs
+struct MediaType *SniffMediaType(APTR buf, ULONG len, ...) (a0,d0,a1)
+LONG GetMTLastError(struct MTErrorInfo *info) (a0)
+Object *WrapDTObjectA(Object *dtobj, struct TagItem *attrs) (a0,a1)
+==varargs
+Object *WrapDTObject(Object *dtobj, ...) (a0,a1)
+struct MTMetadata *AllocMTMetadataA(struct TagItem *attrs) (a0)
+==varargs
+struct MTMetadata *AllocMTMetadata(...) (a0)
+VOID DisposeMTMetadata(struct MTMetadata *entry) (a0)
+struct MTMetadata *GetMTMetadataA(Object *o, ULONG id, struct TagItem *attrs) (a0,d0,a1)
+==varargs
+struct MTMetadata *GetMTMetadata(Object *o, ULONG id, ...) (a0,d0,a1)
+LONG SetMTMetadataA(Object *o, struct MTMetadata *entry, struct TagItem *attrs) (a0,a1,a2)
+==varargs
+LONG SetMTMetadata(Object *o, struct MTMetadata *entry, ...) (a0,a1,a2)
+struct List *ListMTMetadataA(Object *o, struct TagItem *attrs) (a0,a1)
+==varargs
+struct List *ListMTMetadata(Object *o, ...) (a0,a1)
+VOID FreeMTMetadataList(struct List *list) (a0)
+struct MTMetadata *NextMTMetadata(Object *o, struct MTMetadataIterator *iter) (a0,a1)
+VOID EndMTMetadataIteration(struct MTMetadataIterator *iter) (a0)
+struct MTMetadata *GetMTRawMetadataA(Object *o, STRPTR key, struct TagItem *attrs) (a0,a1,a2)
+==varargs
+struct MTMetadata *GetMTRawMetadata(Object *o, STRPTR key, ...) (a0,a1,a2)
+LONG SetMTRawMetadataA(Object *o, STRPTR key, struct MTMetadata *entry, struct TagItem *attrs) (a0,a1,a2,a3)
+==varargs
+LONG SetMTRawMetadata(Object *o, STRPTR key, struct MTMetadata *entry, ...) (a0,a1,a2,a3)
+struct MTMetadata *GetMTCoverArtA(Object *o, ULONG index, struct TagItem *attrs) (a0,d0,a1)
+==varargs
+struct MTMetadata *GetMTCoverArt(Object *o, ULONG index, ...) (a0,d0,a1)
+LONG ExtractMTMetadata(Object *o, ULONG flags, struct Task *task, ULONG bit) (a0,d0,a1,d1)
+LONG WriteMTMetadata(Object *o, ULONG mode, STRPTR sidecar) (a0,d0,a1)
+LONG ReadMTMetadataSidecar(Object *o, STRPTR path) (a0,a1)
+LONG SetMTImageGeometryA(struct MTImage *img, ULONG w, ULONG h, ULONG fmt) (a0,d0,d1,d2)
+LONG WriteMTImageRowsA(struct MTImage *img, ULONG y0, ULONG y1, APTR rows, ULONG bytesPerRow) (a0,d0,d1,a1,d2)
+*
+* Reflection: enumerate types by interface/capability, fetch interface tables
+*
+struct List *ListMediaTypesA(struct TagItem *attrs) (a0)
+==varargs
+struct List *ListMediaTypes(...) (a0)
+VOID FreeMediaTypeList(struct List *list) (a0)
+struct MTInterface *GetMTInterfaceA(Object *o, ULONG iid, struct TagItem *attrs) (a0,d0,a1)
+==varargs
+struct MTInterface *GetMTInterface(Object *o, ULONG iid, ...) (a0,d0,a1)
+ULONG MediaTypeHasInterface(struct MediaType *mt, ULONG iid) (a0,d0)
+VOID FreeMTJob(struct MTJob *job) (a0)
+*
+* Conversion catalogue + picture convert (V51.3+)
+*
+struct List *EnumerateMTFormatsA(struct TagItem *attrs) (a0)
+==varargs
+struct List *EnumerateMTFormats(...) (a0)
+VOID FreeMTFormatList(struct List *list) (a0)
+struct List *EnumerateMTConversionsA(struct TagItem *attrs) (a0)
+==varargs
+struct List *EnumerateMTConversions(...) (a0)
+VOID FreeMTConversionList(struct List *list) (a0)
+struct MTConversionPath *FindMTConversionPathA(struct TagItem *attrs) (a0)
+==varargs
+struct MTConversionPath *FindMTConversionPath(...) (a0)
+VOID FreeMTConversionPath(struct MTConversionPath *path) (a0)
+BOOL MTCanConvertA(STRPTR srcMime, STRPTR destMime, ULONG groupID, struct TagItem *attrs) (a0,a1,d0,a2)
+==varargs
+BOOL MTCanConvert(STRPTR srcMime, STRPTR destMime, ULONG groupID, ...) (a0,a1,d0,a2)
+Object *ConvertMTPictureA(Object *src, STRPTR destMime, struct TagItem *attrs) (a0,a1,a2)
+==varargs
+Object *ConvertMTPicture(Object *src, STRPTR destMime, ...) (a0,a1,a2)
+*
+* Multi-frame picture autoplay (V51.8+): host IntuiTicks → PulseMTAnimations
+*
+VOID RegisterMTAnimation(Object *o) (a0)
+VOID UnregisterMTAnimation(Object *o) (a0)
+ULONG PulseMTAnimations(ULONG nowMs) (d0)
+LONG GotoMTFrame(Object *o, ULONG frame) (a0,d0)
+==end

@@ -1,0 +1,32 @@
+#
+# pictdt.mediatype — SAS/C build (picture.datatype → MTImage bridge)
+#
+
+CC      = sc
+LN      = slink
+
+MTINC   = /include
+
+CFLAGS  = NOSTKCHK PARMS=REG OPTIMIZE OPTTIME CPU=68020 \
+          DEFINE=STDC \
+          INCLUDEDIR=$(MTINC) \
+          INCLUDEDIR=INCLUDE: INCLUDEDIR=sc:include
+
+OBJS    = startup.o pictdt_class.o pictdt_decode.o
+
+all: pictdt.mediatype
+
+pictdt.mediatype: $(OBJS) pictdt.lnk
+	$(LN) WITH pictdt.lnk
+
+.c.o:
+	$(CC) $(CFLAGS) $*.c
+
+startup.o: startup.c pictdt_class.h
+pictdt_class.o: pictdt_class.c pictdt_class.h
+pictdt_decode.o: pictdt_decode.c pictdt_class.h
+
+clean:
+	-Delete force quiet \#?.o
+	-Delete force quiet pictdt.mediatype
+	-Delete force quiet pictdt.map

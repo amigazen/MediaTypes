@@ -1,0 +1,8 @@
+FROM     startup.o jpeg_class.o jpeg_decode.o jpeg_encode.o
+TO       jpeg.mediatype
+NODEBUG
+LIB      jpeglib/libjpeg.lib lib:scm881.lib lib:sc.lib
+MAP      jpeg.map
+DEFINE   @__chkabort=@__dummy
+DEFINE   __XCEXIT=@__dummy
+NOICONS

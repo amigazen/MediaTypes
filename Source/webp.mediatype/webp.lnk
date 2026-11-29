@@ -1,0 +1,8 @@
+FROM     startup.o webp_class.o webp_decode.o
+TO       webp.mediatype
+NODEBUG
+LIB      webplib/libwebp.lib lib:scm881.lib lib:sc.lib
+MAP      webp.map
+DEFINE   @__chkabort=@__dummy
+DEFINE   __XCEXIT=@__dummy
+NOICONS

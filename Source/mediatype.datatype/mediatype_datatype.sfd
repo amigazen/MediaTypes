@@ -1,0 +1,19 @@
+==id $VER: mediatype_datatype.sfd 51.0 (13.11.2026)
+*"mediatype.datatype"
+==base _MediaTypeDTBase
+==basetype struct Library *
+==libname mediatype.datatype
+==include <exec/types.h>
+==include <intuition/classes.h>
+==typedef Class
+==bias 30
+==public
+==version 51
+*
+* Private module SFD (not shipped in SDK/Include_H).
+* NDK pattern: individual .datatype modules have no public proto/pragmas;
+* clients use datatypes.library + class attribute headers only.
+* ObtainEngine is invoked via datatypes.library, not by opening this base.
+*
+Class *ObtainEngine() ()
+==end

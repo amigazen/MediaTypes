@@ -1,0 +1,8 @@
+FROM     startup.o ogg_class.o ogg_parse.o
+TO       ogg.mediatype
+NODEBUG
+LIB      lib:scm881.lib lib:sc.lib
+MAP      ogg.map
+DEFINE   @__chkabort=@__dummy
+DEFINE   __XCEXIT=@__dummy
+NOICONS

@@ -1,0 +1,23 @@
+#
+# Local zlib (inflate/read path) for png.mediatype
+# Prefer building via the parent png.mediatype/smakefile.
+#
+
+CC = sc
+AR = oml
+
+CFLAGS = NOSTKCHK PARMS=REG OPTIMIZE DEFINE=STDC INCLUDEDIR=. INCLUDEDIR=sc:include
+
+OBJS = adler32.o crc32.o inflate.o inftrees.o inffast.o zutil.o
+
+all: z.lib
+
+z.lib: $(OBJS)
+	$(AR) z.lib r $(OBJS)
+
+.c.o:
+	$(CC) $(CFLAGS) $*.c
+
+clean:
+	-Delete force quiet \#?.o
+	-Delete force quiet z.lib

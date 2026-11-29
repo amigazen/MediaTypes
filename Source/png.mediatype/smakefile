@@ -1,0 +1,128 @@
+#
+# png.mediatype — self-contained SAS/C build (decode + encode)
+#
+# Local copies:
+#   pnglib/  ← AWebGo/Source/AWebPngAPL/pnglib
+#   zlib/    ← AWebGo/Source/zlib
+#
+# After toggling PNG_WRITE_* in pnglibconf.h, run:  smake rebuild
+# Mixing WRITE-off and WRITE-on .o files changes png_struct layout and
+# yields MTERROR_INVALID_DATA (2108) plus crashes on dispose.
+#
+
+CC      = sc
+LN      = slink
+AR      = oml
+
+PNGLIB  = pnglib
+ZLIB    = zlib
+MTINC   = /include
+PNGCONF = $(PNGLIB)/pnglibconf.h
+
+# CPU=68020 matches the AWebPngAPL plugin this codec replaces; a 68000
+# build turns every 32-bit multiply/divide in libpng/zlib into a call.
+CFLAGS  = NOSTKCHK PARMS=REG OPTIMIZE OPTTIME CPU=68020 \
+          DEFINE=STDC DEFINE=PNG_NO_STDIO DEFINE=PNG_INTERNAL \
+          INCLUDEDIR=$(PNGLIB) INCLUDEDIR=$(ZLIB) INCLUDEDIR=$(MTINC) \
+          INCLUDEDIR=INCLUDE: INCLUDEDIR=sc:include
+
+ZCFLAGS = NOSTKCHK PARMS=REG OPTIMIZE OPTTIME CPU=68020 DEFINE=STDC \
+          INCLUDEDIR=$(ZLIB) INCLUDEDIR=sc:include
+
+PNG_OBJS = $(PNGLIB)/png.o $(PNGLIB)/pngset.o $(PNGLIB)/pngget.o \
+           $(PNGLIB)/pngrutil.o $(PNGLIB)/pngtrans.o $(PNGLIB)/pngpread.o \
+           $(PNGLIB)/pngread.o $(PNGLIB)/pngerror.o $(PNGLIB)/pngrtran.o \
+           $(PNGLIB)/pngrio.o $(PNGLIB)/pngmem.o \
+           $(PNGLIB)/pngwrite.o $(PNGLIB)/pngwutil.o $(PNGLIB)/pngwio.o \
+           $(PNGLIB)/pngwtran.o
+
+# Inflate (decode) + deflate (encode).
+Z_OBJS  = $(ZLIB)/adler32.o $(ZLIB)/crc32.o $(ZLIB)/inflate.o \
+          $(ZLIB)/inftrees.o $(ZLIB)/inffast.o $(ZLIB)/zutil.o \
+          $(ZLIB)/deflate.o $(ZLIB)/trees.o
+
+OBJS    = startup.o png_class.o png_decode.o png_encode.o
+
+all: png.mediatype
+
+png.mediatype: $(OBJS) $(PNGLIB)/libpng.lib $(ZLIB)/z.lib png.lnk
+	$(LN) WITH png.lnk
+
+# Always recreate the archive — oml "r" can leave stale modules.
+$(PNGLIB)/libpng.lib: $(PNG_OBJS)
+	-Delete force quiet $(PNGLIB)/libpng.lib
+	$(AR) $(PNGLIB)/libpng.lib r $(PNG_OBJS)
+
+$(ZLIB)/z.lib: $(Z_OBJS)
+	-Delete force quiet $(ZLIB)/z.lib
+	$(AR) $(ZLIB)/z.lib r $(Z_OBJS)
+
+# pnglibconf.h gates WRITE fields inside png_struct — rebuild on conf edits.
+$(PNGLIB)/png.o: $(PNGLIB)/png.c $(PNGCONF)
+	$(CC) $(CFLAGS) $(PNGLIB)/png.c OBJECTNAME=$(PNGLIB)/png.o
+$(PNGLIB)/pngset.o: $(PNGLIB)/pngset.c $(PNGCONF)
+	$(CC) $(CFLAGS) $(PNGLIB)/pngset.c OBJECTNAME=$(PNGLIB)/pngset.o
+$(PNGLIB)/pngget.o: $(PNGLIB)/pngget.c $(PNGCONF)
+	$(CC) $(CFLAGS) $(PNGLIB)/pngget.c OBJECTNAME=$(PNGLIB)/pngget.o
+$(PNGLIB)/pngrutil.o: $(PNGLIB)/pngrutil.c $(PNGCONF)
+	$(CC) $(CFLAGS) $(PNGLIB)/pngrutil.c OBJECTNAME=$(PNGLIB)/pngrutil.o
+$(PNGLIB)/pngtrans.o: $(PNGLIB)/pngtrans.c $(PNGCONF)
+	$(CC) $(CFLAGS) $(PNGLIB)/pngtrans.c OBJECTNAME=$(PNGLIB)/pngtrans.o
+$(PNGLIB)/pngpread.o: $(PNGLIB)/pngpread.c $(PNGCONF)
+	$(CC) $(CFLAGS) $(PNGLIB)/pngpread.c OBJECTNAME=$(PNGLIB)/pngpread.o
+$(PNGLIB)/pngread.o: $(PNGLIB)/pngread.c $(PNGCONF)
+	$(CC) $(CFLAGS) $(PNGLIB)/pngread.c OBJECTNAME=$(PNGLIB)/pngread.o
+$(PNGLIB)/pngerror.o: $(PNGLIB)/pngerror.c $(PNGCONF)
+	$(CC) $(CFLAGS) $(PNGLIB)/pngerror.c OBJECTNAME=$(PNGLIB)/pngerror.o
+$(PNGLIB)/pngrtran.o: $(PNGLIB)/pngrtran.c $(PNGCONF)
+	$(CC) $(CFLAGS) $(PNGLIB)/pngrtran.c OBJECTNAME=$(PNGLIB)/pngrtran.o
+$(PNGLIB)/pngrio.o: $(PNGLIB)/pngrio.c $(PNGCONF)
+	$(CC) $(CFLAGS) $(PNGLIB)/pngrio.c OBJECTNAME=$(PNGLIB)/pngrio.o
+$(PNGLIB)/pngmem.o: $(PNGLIB)/pngmem.c $(PNGCONF)
+	$(CC) $(CFLAGS) $(PNGLIB)/pngmem.c OBJECTNAME=$(PNGLIB)/pngmem.o
+$(PNGLIB)/pngwrite.o: $(PNGLIB)/pngwrite.c $(PNGCONF)
+	$(CC) $(CFLAGS) $(PNGLIB)/pngwrite.c OBJECTNAME=$(PNGLIB)/pngwrite.o
+$(PNGLIB)/pngwutil.o: $(PNGLIB)/pngwutil.c $(PNGCONF)
+	$(CC) $(CFLAGS) $(PNGLIB)/pngwutil.c OBJECTNAME=$(PNGLIB)/pngwutil.o
+$(PNGLIB)/pngwio.o: $(PNGLIB)/pngwio.c $(PNGCONF)
+	$(CC) $(CFLAGS) $(PNGLIB)/pngwio.c OBJECTNAME=$(PNGLIB)/pngwio.o
+$(PNGLIB)/pngwtran.o: $(PNGLIB)/pngwtran.c $(PNGCONF)
+	$(CC) $(CFLAGS) $(PNGLIB)/pngwtran.c OBJECTNAME=$(PNGLIB)/pngwtran.o
+
+$(ZLIB)/adler32.o: $(ZLIB)/adler32.c
+	$(CC) $(ZCFLAGS) $(ZLIB)/adler32.c OBJECTNAME=$(ZLIB)/adler32.o
+$(ZLIB)/crc32.o: $(ZLIB)/crc32.c
+	$(CC) $(ZCFLAGS) $(ZLIB)/crc32.c OBJECTNAME=$(ZLIB)/crc32.o
+$(ZLIB)/inflate.o: $(ZLIB)/inflate.c
+	$(CC) $(ZCFLAGS) $(ZLIB)/inflate.c OBJECTNAME=$(ZLIB)/inflate.o
+$(ZLIB)/inftrees.o: $(ZLIB)/inftrees.c
+	$(CC) $(ZCFLAGS) $(ZLIB)/inftrees.c OBJECTNAME=$(ZLIB)/inftrees.o
+$(ZLIB)/inffast.o: $(ZLIB)/inffast.c
+	$(CC) $(ZCFLAGS) $(ZLIB)/inffast.c OBJECTNAME=$(ZLIB)/inffast.o
+$(ZLIB)/zutil.o: $(ZLIB)/zutil.c
+	$(CC) $(ZCFLAGS) $(ZLIB)/zutil.c OBJECTNAME=$(ZLIB)/zutil.o
+$(ZLIB)/deflate.o: $(ZLIB)/deflate.c
+	$(CC) $(ZCFLAGS) $(ZLIB)/deflate.c OBJECTNAME=$(ZLIB)/deflate.o
+$(ZLIB)/trees.o: $(ZLIB)/trees.c
+	$(CC) $(ZCFLAGS) $(ZLIB)/trees.c OBJECTNAME=$(ZLIB)/trees.o
+
+.c.o:
+	$(CC) $(CFLAGS) $*.c
+
+startup.o: startup.c png_class.h
+png_class.o: png_class.c png_class.h
+png_decode.o: png_decode.c mt_png_pragmas.h png_class.h $(PNGCONF)
+png_encode.o: png_encode.c mt_png_pragmas.h png_class.h $(PNGCONF)
+
+clean:
+	-Delete force quiet \#?.o
+	-Delete force quiet $(PNGLIB)/\#?.o
+	-Delete force quiet $(PNGLIB)/libpng.lib
+	-Delete force quiet $(ZLIB)/\#?.o
+	-Delete force quiet $(ZLIB)/z.lib
+	-Delete force quiet png.mediatype
+	-Delete force quiet png.map
+
+# Required after pnglibconf.h WRITE toggles (mixed png_struct ABI).
+rebuild: clean
+	smake all

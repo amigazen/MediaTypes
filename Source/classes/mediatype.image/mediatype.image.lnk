@@ -1,0 +1,8 @@
+FROM     startup.o mtimage_class.o mtview_common.o
+TO       mediatype.image
+NODEBUG
+LIB      lib:scm881.lib lib:sc.lib
+MAP      mediatype.image.map
+DEFINE   @__chkabort=@__dummy
+DEFINE   __XCEXIT=@__dummy
+NOICONS

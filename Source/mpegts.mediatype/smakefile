@@ -1,0 +1,35 @@
+#
+# mpegts.mediatype — SAS/C build (MPEG-TS container enumerator)
+#
+# Reference multiplex container: PAT/PMT PID enum → MTM_GETCONTAINERINFO.
+# No FastForward demux / decode in this plugin.
+#
+
+CC      = sc
+LN      = slink
+
+MTINC   = /include
+
+CFLAGS  = NOSTKCHK PARMS=REG OPTIMIZE OPTTIME CPU=68020 \
+          DEFINE=STDC \
+          INCLUDEDIR=$(MTINC) \
+          INCLUDEDIR=INCLUDE: INCLUDEDIR=sc:include
+
+OBJS    = startup.o mpegts_class.o mpegts_parse.o
+
+all: mpegts.mediatype
+
+mpegts.mediatype: $(OBJS) mpegts.lnk
+	$(LN) WITH mpegts.lnk
+
+.c.o:
+	$(CC) $(CFLAGS) $*.c
+
+startup.o: startup.c mpegts_class.h
+mpegts_class.o: mpegts_class.c mpegts_class.h
+mpegts_parse.o: mpegts_parse.c mpegts_class.h
+
+clean:
+	-Delete force quiet \#?.o
+	-Delete force quiet mpegts.mediatype
+	-Delete force quiet mpegts.map

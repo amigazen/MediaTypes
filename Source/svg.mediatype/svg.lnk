@@ -1,0 +1,8 @@
+FROM     startup.o svg_class.o svg_decode.o svg_render.o svgtext.o xmlparse.o
+TO       svg.mediatype
+NODEBUG
+LIB      lib:sc.lib
+MAP      svg.map
+DEFINE   @__chkabort=@__dummy
+DEFINE   __XCEXIT=@__dummy
+NOICONS

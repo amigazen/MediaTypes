@@ -1,0 +1,35 @@
+#
+# mkv.mediatype — SAS/C build (Matroska WebM container enumerator)
+#
+# Reference multiplex container: ftyp/moov/trak → MTM_GETCONTAINERINFO.
+# No FastForward demux / decode in this plugin.
+#
+
+CC      = sc
+LN      = slink
+
+MTINC   = /include
+
+CFLAGS  = NOSTKCHK PARMS=REG OPTIMIZE OPTTIME CPU=68020 \
+          DEFINE=STDC \
+          INCLUDEDIR=$(MTINC) \
+          INCLUDEDIR=INCLUDE: INCLUDEDIR=sc:include
+
+OBJS    = startup.o mkv_class.o mkv_parse.o
+
+all: mkv.mediatype
+
+mkv.mediatype: $(OBJS) mkv.lnk
+	$(LN) WITH mkv.lnk
+
+.c.o:
+	$(CC) $(CFLAGS) $*.c
+
+startup.o: startup.c mkv_class.h
+mkv_class.o: mkv_class.c mkv_class.h
+mkv_parse.o: mkv_parse.c mkv_class.h
+
+clean:
+	-Delete force quiet \#?.o
+	-Delete force quiet mkv.mediatype
+	-Delete force quiet mkv.map

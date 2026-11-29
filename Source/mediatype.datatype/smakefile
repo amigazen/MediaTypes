@@ -1,0 +1,26 @@
+#
+# mediatype.datatype - reverse wrapper for legacy datatypes apps.
+#
+
+CC      = sc
+LD      = slink
+
+TARGET  = mediatype.datatype
+
+OBJS    = dispatch.o mediatype_class.o
+CINCL   = IDIR=INCLUDE: IDIR=/include
+
+all: $(TARGET)
+
+$(TARGET): $(OBJS)
+	$(LD) FROM dispatch.o mediatype_class.o LIB LIB:sc.lib LIB:amiga.lib SC SD ND TO $(TARGET)
+
+dispatch.o: dispatch.c mtwrap.h
+	$(CC) $(CINCL) dispatch.c
+
+mediatype_class.o: mediatype_class.c mtwrap.h
+	$(CC) $(CINCL) mediatype_class.c
+
+clean:
+	-Delete force quiet \#?.o
+	-Delete force quiet $(TARGET)

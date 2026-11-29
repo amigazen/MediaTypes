@@ -1,0 +1,21 @@
+==id $VER: png_mediatype.sfd 51.0 (13.11.2026)
+*"png.mediatype"
+==base _PngBase
+==basetype struct Library *
+==libname png.mediatype
+==include <exec/types.h>
+==include <intuition/classes.h>
+==include <libraries/mtclassinfo.h>
+==typedef Class
+==bias 30
+==public
+==version 51
+*
+* Primary BOOPSI class (datatype ObtainEngine parity).
+*
+Class *ObtainEngine() ()
+*
+* Reflection: MIME list, interfaces, gear (V51).
+*
+struct MTClassInfo *ObtainMTClassInfo() ()
+==end

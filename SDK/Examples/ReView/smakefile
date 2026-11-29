@@ -1,0 +1,33 @@
+#
+# ReView — Reaction MediaView example (SAS/C)
+#
+# Do NOT use PARMS=REG: CRT calls main() on the stack.
+# Requires CLASSES:gadgets/mediatype.gadget and mediatypes.library.
+#
+
+CC      = sc
+LN      = slink
+
+MTINC   = //Include_H
+
+CFLAGS  = NOSTKCHK OPTIMIZE OPTTIME CPU=68020 DEFINE=STDC \
+          IGNORE=61 IGNORE=100 \
+          INCLUDEDIR=$(MTINC) \
+          INCLUDEDIR=INCLUDE: INCLUDEDIR=sc:include
+
+OBJS    = review.o
+
+all: ReView
+
+ReView: $(OBJS) ReView.lnk
+	$(LN) WITH ReView.lnk
+
+.c.o:
+	$(CC) $(CFLAGS) $*.c
+
+review.o: review.c review.h
+
+clean:
+	-Delete force quiet \#?.o
+	-Delete force quiet ReView
+	-Delete force quiet ReView.map

@@ -1,0 +1,35 @@
+#
+# ogg.mediatype — SAS/C build (Matroska WebM container enumerator)
+#
+# Reference multiplex container: ftyp/moov/trak → MTM_GETCONTAINERINFO.
+# No FastForward demux / decode in this plugin.
+#
+
+CC      = sc
+LN      = slink
+
+MTINC   = /include
+
+CFLAGS  = NOSTKCHK PARMS=REG OPTIMIZE OPTTIME CPU=68020 \
+          DEFINE=STDC \
+          INCLUDEDIR=$(MTINC) \
+          INCLUDEDIR=INCLUDE: INCLUDEDIR=sc:include
+
+OBJS    = startup.o ogg_class.o ogg_parse.o
+
+all: ogg.mediatype
+
+ogg.mediatype: $(OBJS) ogg.lnk
+	$(LN) WITH ogg.lnk
+
+.c.o:
+	$(CC) $(CFLAGS) $*.c
+
+startup.o: startup.c ogg_class.h
+ogg_class.o: ogg_class.c ogg_class.h
+ogg_parse.o: ogg_parse.c ogg_class.h
+
+clean:
+	-Delete force quiet \#?.o
+	-Delete force quiet ogg.mediatype
+	-Delete force quiet ogg.map

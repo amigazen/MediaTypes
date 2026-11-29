@@ -1,0 +1,32 @@
+#
+# mp3.mediatype — SAS/C build (MPEG audio via mpega.library)
+#
+
+CC      = sc
+LN      = slink
+
+MTINC   = /include
+
+CFLAGS  = NOSTKCHK PARMS=REG OPTIMIZE OPTTIME CPU=68020 \
+          DEFINE=STDC \
+          INCLUDEDIR=$(MTINC) \
+          INCLUDEDIR=INCLUDE: INCLUDEDIR=sc:include
+
+OBJS    = startup.o mp3_class.o mp3_mpega.o
+
+all: mp3.mediatype
+
+mp3.mediatype: $(OBJS) mp3.lnk
+	$(LN) WITH mp3.lnk
+
+.c.o:
+	$(CC) $(CFLAGS) $*.c
+
+startup.o: startup.c mp3_class.h
+mp3_class.o: mp3_class.c mp3_class.h
+mp3_mpega.o: mp3_mpega.c mp3_class.h
+
+clean:
+	-Delete force quiet \#?.o
+	-Delete force quiet mp3.mediatype
+	-Delete force quiet mp3.map

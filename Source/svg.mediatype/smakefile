@@ -1,0 +1,44 @@
+#
+# svg.mediatype - SAS/C build (SVG rasterizer, image/svg+xml)
+#
+# Copyright (C) 2026 amigazen project.  BSD license.
+# Integer 16.16 fixed point throughout, so only sc.lib is needed (no
+# scm881.lib).  CODE=FAR is used because svg_render.c is far larger than
+# the 32K reach of 16-bit PC-relative calls.
+#
+
+CC      = sc
+LN      = slink
+
+MTINC   = /include
+
+CFLAGS  = NOSTKCHK PARMS=REG OPTIMIZE OPTTIME CPU=68020 \
+          CODE=FAR DEFINE=STDC IGNORE=100 IGNORE=193 IGNORE=225 \
+          IGNORE=306 \
+          INCLUDEDIR=$(MTINC) INCLUDEDIR=include \
+          INCLUDEDIR=INCLUDE: INCLUDEDIR=sc:include
+
+OBJS    = startup.o svg_class.o svg_decode.o svg_render.o svgtext.o xmlparse.o
+
+all: svg.mediatype
+
+svg.mediatype: $(OBJS) svg.lnk
+	$(LN) WITH svg.lnk
+
+.c.o:
+	$(CC) $(CFLAGS) $*.c
+
+startup.o: startup.c svg_class.h
+svg_class.o: svg_class.c svg_class.h
+svg_decode.o: svg_decode.c svg_class.h svg_render.h
+svg_render.o: svg_render.c svg_render.h xmlparse.h svgtext.h
+svgtext.o: svgtext.c svgtext.h xmlparse.h
+xmlparse.o: xmlparse.c xmlparse.h
+
+clean:
+	-Delete force quiet \#?.o
+	-Delete force quiet svg.mediatype
+	-Delete force quiet svg.map
+
+rebuild: clean
+	smake all

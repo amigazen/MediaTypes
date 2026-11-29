@@ -1,0 +1,8 @@
+FROM     startup.o mkv_class.o mkv_parse.o
+TO       mkv.mediatype
+NODEBUG
+LIB      lib:scm881.lib lib:sc.lib
+MAP      mkv.map
+DEFINE   @__chkabort=@__dummy
+DEFINE   __XCEXIT=@__dummy
+NOICONS

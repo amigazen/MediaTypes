@@ -1,0 +1,1069 @@
+TABLE OF CONTENTS
+
+mediatypes.library/--background--
+mediatypes.library/AbortMTJob
+mediatypes.library/AbortMTLoad
+mediatypes.library/AddMTMimeAlias
+mediatypes.library/AddMTObject
+mediatypes.library/ConsumeMTSource
+mediatypes.library/CopyMTMethods
+mediatypes.library/CopyMTTriggerMethods
+mediatypes.library/CreateMTBufferA
+mediatypes.library/CreateMTSourceA
+mediatypes.library/DisposeMTObject
+mediatypes.library/DisposeMTSource
+mediatypes.library/DoMTAsyncLayout
+mediatypes.library/DoMTDomainA
+mediatypes.library/DoMTMethodA
+mediatypes.library/DrawMTImageA
+mediatypes.library/DrawMTObjectA
+mediatypes.library/ExamineMT
+mediatypes.library/FindMediaTypeByMIMEA
+mediatypes.library/FindMTMethod
+mediatypes.library/FindMTToolNodeA
+mediatypes.library/FindMTTriggerMethod
+mediatypes.library/FlushMTData
+mediatypes.library/FreeMTMethods
+mediatypes.library/GetMTAttrsA
+mediatypes.library/GetMTEvent
+mediatypes.library/GetMTMethods
+mediatypes.library/GetMTString
+mediatypes.library/GetMTTriggerMethodDataFlags
+mediatypes.library/GetMTTriggerMethods
+mediatypes.library/GrantMTBuffer
+mediatypes.library/LaunchMTToolA
+mediatypes.library/LockMediaType
+mediatypes.library/NewMTObjectA
+mediatypes.library/ObtainMediaTypeA
+mediatypes.library/ObtainMTDrawInfoA
+mediatypes.library/ObtainMTImageA
+mediatypes.library/ObtainMTLibraryInfo
+mediatypes.library/ObtainMTThumbnailA
+mediatypes.library/PeekMTSource
+mediatypes.library/PrintMTObjectA
+mediatypes.library/PurgeMTMemoryA
+mediatypes.library/PushMTBuffer
+mediatypes.library/PushMTData
+mediatypes.library/RefreshMTObjectA
+mediatypes.library/ReleaseMediaType
+mediatypes.library/ReleaseMTBuffer
+mediatypes.library/ReleaseMTDrawInfo
+mediatypes.library/ReleaseMTImage
+mediatypes.library/RemoveMTObject
+mediatypes.library/ReplyMTEvent
+mediatypes.library/RetainMTBuffer
+mediatypes.library/SaveMTObjectA
+mediatypes.library/SetMTAttrsA
+mediatypes.library/SetMTMemoryBudgetA
+mediatypes.library/SniffMediaTypeA
+mediatypes.library/StartMTDragSelect
+mediatypes.library/SubmitMTJobA
+mediatypes.library/UnlockMediaType
+mediatypes.library/WaitMTSource
+mediatypes.library/WrapDTObject
+
+
+mediatypes.library/--background--             mediatypes.library/--background--
+
+    PURPOSE
+        mediatypes.library is the AmigaOS 3.2 media-type system: a
+        superset of datatypes.library designed for high-performance
+        streaming decode, zero-copy buffer passing, progressive
+        rendering, and safe ownership transfer between tasks.
+
+        First-class clients include web browsers, editors, converters,
+        quick viewers, and media library / cataloger apps (iTunes,
+        MediaMonkey, iPhoto-class): identify files, extract normalised
+        metadata for a catalog database, and obtain thumbnails / cover
+        art without full playback.
+
+        Synchronised multimedia playback (demux, clock, AHI, video sink)
+        is the job of fastforward.library, not mediatypes.library.
+
+        Priorities (normative):
+          1. Performance (contiguous I/O, parallel jobs, shared surfaces,
+             bounded Chip RAM, no byte-at-a-time hot path)
+          2. Memory safety in shared-memory AmigaOS (single owner, grants,
+             immutable shares, no BOOPSI cross-task grant)
+          3. Datatypes-compatible application API (same prototypes and
+             relative LVO order; tags/methods that share meaning keep
+             numeric values)
+          4. Easy wrapping of third-party codecs and AWeb plugin engines
+
+        Architecture documents (read with this autodoc):
+          Doc/mediatypes-architecture.md
+          Doc/mediatypes-memory.md
+          Doc/mediatypes-image.md
+          Doc/mediatypes-codec-guide.md
+          Doc/mediatypes-aweb.md
+          Doc/mediatypes-catalog.md
+          Doc/mediatypes-domains.md
+          Source/Doc/mediatype_class.doc
+
+    COMPATIBILITY
+        Every public datatypes.library function has an MT-named twin with
+        identical arguments, registers, and semantics.  Numeric DTA_/DTST_
+        values that share meaning are identical for MTA_/MTST_.
+
+        LVO offsets are NOT frozen to datatypes.library.  A common
+        performance/reflection block sits first and pushes the
+        datatypes-order block down.  Old applications that open
+        datatypes.library use mediatype.datatype as a bridge.
+
+        New method IDs start at MTM_ExtDummy (0x800) to avoid collisions
+        with DTM_OBTAINDRAWINFO / DTM_DRAW / DTM_WRITE.
+
+    DESCRIPTORS
+        Same FORM DTYP files DTDesc produces.  Optional extension chunks
+        MIME, MTCA, MTCL, MTPR are ignored by classic datatypes.library.
+        Search paths: DEVS:MediaTypes and DEVS:DataTypes.
+
+    PLUGINS
+        Format support lives in LIBS:MediaTypes/#?.mediatype class
+        libraries (ObtainEngine at -30, ObtainMTClassInfo at -36).
+
+    PLATFORM
+        68k AmigaOS 3.2 (SAS/C).  AmigaOS 4.1 runs the 68k binary under
+        emulation.  CPU gears via Gearbox when available.
+
+
+
+mediatypes.library/ObtainMTLibraryInfo   mediatypes.library/ObtainMTLibraryInfo
+
+    NAME
+        ObtainMTLibraryInfo -- Library ABI reflection (V51)
+
+    SYNOPSIS
+        info = ObtainMTLibraryInfo()
+        D0                      A6=MediaTypesBase
+
+        struct MTLibraryInfo *ObtainMTLibraryInfo(VOID);
+
+    FUNCTION
+        Returns ABI version, LVO layout revision, scheduler defaults,
+        and feature flags (grants, progressive, Gearbox).
+
+    RESULT
+        Read-only pointer owned by the library.
+
+
+
+mediatypes.library/CreateMTBufferA           mediatypes.library/CreateMTBufferA
+
+    NAME
+        CreateMTBufferA -- Allocate or wrap a refcounted buffer (V51)
+
+    SYNOPSIS
+        buf = CreateMTBufferA(attrs)
+        D0                    A0
+        A6=MediaTypesBase
+
+        struct MTBuffer *CreateMTBufferA(struct TagItem *attrs);
+
+    FUNCTION
+        Creates an MTBuffer.  Modes:
+          * Pooled: MTBA_Length (+ MTBA_MemFlags) allocates from library pool.
+          * Wrap:   MTBA_Data + MTBA_Length + optional MTBA_ReleaseHook /
+                    MTBA_UserData wraps caller memory (zero-copy).
+
+        Wrapped buffers default to MTBF_IMMUTABLE.  Writable wrap requires
+        exclusive ownership tags.
+
+    RESULT
+        Buffer with RefCount 1 and Owner = FindTask(NULL), or NULL.
+
+    SEE ALSO
+        RetainMTBuffer, ReleaseMTBuffer, GrantMTBuffer, PushMTBuffer
+        Doc/mediatypes-memory.md
+
+
+
+mediatypes.library/RetainMTBuffer             mediatypes.library/RetainMTBuffer
+
+    NAME
+        RetainMTBuffer -- Add a reference
+
+    SYNOPSIS
+        RetainMTBuffer(buf)
+                       A0
+
+        VOID RetainMTBuffer(struct MTBuffer *buf);
+
+    NOTES
+        Safe for any task on immutable buffers.
+
+
+
+mediatypes.library/ReleaseMTBuffer           mediatypes.library/ReleaseMTBuffer
+
+    NAME
+        ReleaseMTBuffer -- Drop a reference; free at zero
+
+    SYNOPSIS
+        ReleaseMTBuffer(buf)
+                        A0
+
+        VOID ReleaseMTBuffer(struct MTBuffer *buf);
+
+    FUNCTION
+        Decrements RefCount.  At zero: calls release hook (wrap) or
+        returns pooled memory, then frees the header.
+
+
+
+mediatypes.library/GrantMTBuffer               mediatypes.library/GrantMTBuffer
+
+    NAME
+        GrantMTBuffer -- Transfer ownership to another task (V51)
+
+    SYNOPSIS
+        ok = GrantMTBuffer(buf, destTask)
+        D0                 A0   A1
+
+        LONG GrantMTBuffer(struct MTBuffer *buf, struct Task *destTask);
+
+    FUNCTION
+        Sets Owner to destTask.  Caller must be current Owner.  After
+        success the previous owner must not touch the buffer.
+
+    RESULT
+        TRUE on success.
+
+
+
+mediatypes.library/CreateMTSourceA           mediatypes.library/CreateMTSourceA
+
+    NAME
+        CreateMTSourceA -- Create a byte source (V51)
+
+    SYNOPSIS
+        src = CreateMTSourceA(attrs)
+        D0                    A0
+
+        struct MTSource *CreateMTSourceA(struct TagItem *attrs);
+
+    FUNCTION
+        Builds a source from file lock, memory, empty stream (push),
+        hook, or substream of a parent.  See MTSA_* tags in
+        mediatypes-memory.md.
+
+
+
+mediatypes.library/DisposeMTSource           mediatypes.library/DisposeMTSource
+
+    NAME
+        DisposeMTSource -- Destroy a source
+
+    SYNOPSIS
+        DisposeMTSource(src)
+                        A0
+
+        VOID DisposeMTSource(struct MTSource *src);
+
+
+
+mediatypes.library/PushMTBuffer                 mediatypes.library/PushMTBuffer
+
+    NAME
+        PushMTBuffer -- Enqueue buffer by reference (zero-copy) (V51)
+
+    SYNOPSIS
+        result = PushMTBuffer(src, buf, flags)
+        D0                    A0   A1   D1
+
+        LONG PushMTBuffer(struct MTSource *src, struct MTBuffer *buf,
+                          ULONG flags);
+
+    FUNCTION
+        Appends buf to a stream source.  Retains buf.  Flags: MTPF_EOF,
+        MTPF_ABORT.  Preferred path for AWeb network/cache blocks.
+
+    NOTES
+        Pusher and consumer may run on different tasks; internal lock.
+
+
+
+mediatypes.library/PushMTData                     mediatypes.library/PushMTData
+
+    NAME
+        PushMTData -- Compatibility push with copy
+
+    SYNOPSIS
+        result = PushMTData(obj, data, len, flags)
+        D0                  A0   A1    D0   D1
+
+        LONG PushMTData(Object *o, APTR data, ULONG len, ULONG flags);
+
+    FUNCTION
+        Copies data into a pooled MTBuffer and PushMTBuffer's the object's
+        source.  Use PushMTBuffer when zero-copy is possible.
+
+    NOTES
+        Also available as method MTM_PUSHDATA (MTM_ExtDummy range).
+
+
+
+mediatypes.library/FlushMTData                   mediatypes.library/FlushMTData
+
+    NAME
+        FlushMTData -- Mark end of pushed data / flush codec
+
+    SYNOPSIS
+        result = FlushMTData(obj)
+        D0                   A0
+
+        LONG FlushMTData(Object *o);
+
+
+
+mediatypes.library/AbortMTLoad                   mediatypes.library/AbortMTLoad
+
+    NAME
+        AbortMTLoad -- Abort load/decode on object
+
+    SYNOPSIS
+        result = AbortMTLoad(obj)
+        D0                   A0
+
+        LONG AbortMTLoad(Object *o);
+
+    FUNCTION
+        Signals abort on source and associated jobs.
+
+
+
+mediatypes.library/PeekMTSource                 mediatypes.library/PeekMTSource
+
+    NAME
+        PeekMTSource -- Contiguous readable window (V51)
+
+    SYNOPSIS
+        ptr = PeekMTSource(src, avail)
+        D0                 A0   A1
+
+        APTR PeekMTSource(struct MTSource *src, ULONG *avail);
+
+    FUNCTION
+        Returns pointer to the next contiguous bytes; *avail receives
+        length (may be 0 if need Wait).  Codec hot path — never
+        byte-at-a-time.
+
+
+
+mediatypes.library/ConsumeMTSource           mediatypes.library/ConsumeMTSource
+
+    NAME
+        ConsumeMTSource -- Advance source cursor
+
+    SYNOPSIS
+        ConsumeMTSource(src, n)
+                        A0   D0
+
+        VOID ConsumeMTSource(struct MTSource *src, ULONG n);
+
+
+
+mediatypes.library/WaitMTSource                 mediatypes.library/WaitMTSource
+
+    NAME
+        WaitMTSource -- Block until bytes, EOF, or error
+
+    SYNOPSIS
+        result = WaitMTSource(src, need, flags)
+        D0                    A0   D0    D1
+
+        LONG WaitMTSource(struct MTSource *src, ULONG need, ULONG flags);
+
+    FUNCTION
+        For worker/decoder tasks only.  Returns bytes available, 0 on
+        EOF, or negative error.
+
+
+
+mediatypes.library/SubmitMTJobA                 mediatypes.library/SubmitMTJobA
+
+    NAME
+        SubmitMTJobA -- Queue async decode/encode job (V51)
+
+    SYNOPSIS
+        job = SubmitMTJobA(attrs)
+        D0                 A0
+
+        struct MTJob *SubmitMTJobA(struct TagItem *attrs);
+
+    FUNCTION
+        Schedules work on a worker process.  Workers drive
+        MTDecoderIface; never touch client RastPorts.  Events are posted
+        to MTJA_ReplyPort (coalesced).
+
+    NOTES
+        Visible jobs get priority boost.  Multiple jobs run in parallel
+        (configurable).  Replaces AWeb's single AOAPP_Semaphore decode.
+
+
+
+mediatypes.library/AbortMTJob                     mediatypes.library/AbortMTJob
+
+    NAME
+        AbortMTJob -- Cooperative cancel
+
+    SYNOPSIS
+        AbortMTJob(job)
+                   A0
+
+        VOID AbortMTJob(struct MTJob *job);
+
+
+
+mediatypes.library/GetMTEvent                     mediatypes.library/GetMTEvent
+
+    NAME
+        GetMTEvent -- Get next coalesced event
+
+    SYNOPSIS
+        ev = GetMTEvent(port)
+        D0              A0
+
+        struct MTEvent *GetMTEvent(struct MsgPort *port);
+
+    FUNCTION
+        Convenience around GetMsg with MTEvent validation.  Types:
+        MTEV_HEADER, MTEV_ROWS, MTEV_FRAME, MTEV_METADATA,
+        MTEV_COMPLETE, MTEV_ERROR.
+
+
+
+mediatypes.library/ReplyMTEvent                 mediatypes.library/ReplyMTEvent
+
+    NAME
+        ReplyMTEvent -- Reply/free event message
+
+    SYNOPSIS
+        ReplyMTEvent(ev)
+                     A0
+
+        VOID ReplyMTEvent(struct MTEvent *ev);
+
+
+
+mediatypes.library/DrawMTImageA                 mediatypes.library/DrawMTImageA
+
+    NAME
+        DrawMTImageA -- Banded / surface draw in caller task (V51)
+
+    SYNOPSIS
+        result = DrawMTImageA(rp, img, srcRect, dstRect, attrs)
+        D0                    A0  A1   A2       A3       A4
+
+        LONG DrawMTImageA(struct RastPort *rp, struct MTImage *img,
+                          struct Rectangle *srcRect,
+                          struct Rectangle *dstRect,
+                          struct TagItem *attrs);
+
+    FUNCTION
+        Draws image to rastport on the calling task.  Uses cached
+        display surface if present; otherwise band-scales/remaps through
+        a small Chip scratch buffer; may region-decode from a
+        compressed-resident index.  Shared pen tables per screen.
+
+    SEE ALSO
+        Doc/mediatypes-image.md
+
+
+
+mediatypes.library/ObtainMTImageA             mediatypes.library/ObtainMTImageA
+
+    NAME
+        ObtainMTImageA -- Obtain MTImage from object
+
+    SYNOPSIS
+        img = ObtainMTImageA(obj, attrs)
+        D0                   A0   A1
+
+        struct MTImage *ObtainMTImageA(Object *o, struct TagItem *attrs);
+
+    FUNCTION
+        Returns retained image handle for draw/query.  Release with
+        ReleaseMTImage.
+
+
+
+mediatypes.library/ReleaseMTImage             mediatypes.library/ReleaseMTImage
+
+    NAME
+        ReleaseMTImage -- Drop MTImage reference
+
+    SYNOPSIS
+        ReleaseMTImage(img)
+                       A0
+
+        VOID ReleaseMTImage(struct MTImage *img);
+
+
+
+mediatypes.library/ObtainMTThumbnailA       mediatypes.library/ObtainMTThumbnailA
+
+    NAME
+        ObtainMTThumbnailA -- Embedded or scaled thumbnail (V51)
+
+    SYNOPSIS
+        img = ObtainMTThumbnailA(obj, attrs)
+        D0                       A0   A1
+
+        struct MTImage *ObtainMTThumbnailA(Object *o,
+                                           struct TagItem *attrs);
+
+    FUNCTION
+        Prefers EXIF/embedded preview / cover art; else scale-on-decode
+        or a video poster still.  Primary API for media library
+        catalogers and Workbench thumbnail handlers.  Does not open
+        fastforward.library or start playback.
+
+    SEE ALSO
+        GetMTCoverArtA, Doc/mediatypes-catalog.md
+
+
+
+mediatypes.library/PurgeMTMemoryA             mediatypes.library/PurgeMTMemoryA
+
+    NAME
+        PurgeMTMemoryA -- Drop derived representations
+
+    SYNOPSIS
+        freed = PurgeMTMemoryA(attrs)
+        D0                     A0
+
+        ULONG PurgeMTMemoryA(struct TagItem *attrs);
+
+    FUNCTION
+        LRU purge of surfaces then masters then indices.  Never frees
+        caller-owned encoded buffers.
+
+
+
+mediatypes.library/SetMTMemoryBudgetA       mediatypes.library/SetMTMemoryBudgetA
+
+    NAME
+        SetMTMemoryBudgetA -- Client memory budget / policy
+
+    SYNOPSIS
+        SetMTMemoryBudgetA(attrs)
+                           A0
+
+        VOID SetMTMemoryBudgetA(struct TagItem *attrs);
+
+
+
+mediatypes.library/ObtainMediaTypeA           mediatypes.library/ObtainMediaTypeA
+
+    NAME
+        ObtainMediaTypeA -- Match a MediaType (datatypes ObtainDataTypeA)
+
+    SYNOPSIS
+        mt = ObtainMediaTypeA(type, handle, attrs)
+        D0                    D0    A0      A1
+
+        struct MediaType *ObtainMediaTypeA(ULONG type, APTR handle,
+                                           struct TagItem *attrs);
+
+    FUNCTION
+        Same contract as ObtainDataTypeA.  Also understands MIME attrs
+        and MTST_STREAM sniff buffers.
+
+
+
+mediatypes.library/ReleaseMediaType           mediatypes.library/ReleaseMediaType
+
+    NAME
+        ReleaseMediaType -- Release MediaType (≡ ReleaseDataType)
+
+    SYNOPSIS
+        ReleaseMediaType(mt)
+                         A0
+
+        VOID ReleaseMediaType(struct MediaType *mt);
+
+
+
+mediatypes.library/LockMediaType               mediatypes.library/LockMediaType
+
+    NAME
+        LockMediaType -- Lock by basename (≡ LockDataType)
+
+    SYNOPSIS
+        mt = LockMediaType(basename)
+        D0                 A0
+
+        struct MediaType *LockMediaType(STRPTR basename);
+
+
+
+mediatypes.library/UnlockMediaType           mediatypes.library/UnlockMediaType
+
+    NAME
+        UnlockMediaType -- Unlock MediaType
+
+    SYNOPSIS
+        UnlockMediaType(mt)
+                        A0
+
+        VOID UnlockMediaType(struct MediaType *mt);
+
+
+
+mediatypes.library/NewMTObjectA                 mediatypes.library/NewMTObjectA
+
+    NAME
+        NewMTObjectA -- Create media object (≡ NewDTObjectA)
+
+    SYNOPSIS
+        obj = NewMTObjectA(name, attrs)
+        D0                 D0    A0
+
+        Object *NewMTObjectA(APTR name, struct TagItem *attrs);
+
+    FUNCTION
+        Sniffs/matches MediaType, OpenLibrary's .mediatype plugin,
+        ObtainEngine / ObtainMTClassInfo, NewObject on the correct
+        class.  Falls back to legacyDTWrapper around datatypes.
+
+    NOTES
+        Keep class library open for object lifetime (use-count).
+
+
+
+mediatypes.library/DisposeMTObject           mediatypes.library/DisposeMTObject
+
+    NAME
+        DisposeMTObject -- Dispose object (≡ DisposeDTObject)
+
+    SYNOPSIS
+        DisposeMTObject(o)
+                        A0
+
+        VOID DisposeMTObject(Object *o);
+
+    FUNCTION
+        Aborts jobs, drains events, releases image/source, DisposeObject,
+        drops class library use-count.
+
+
+
+mediatypes.library/SetMTAttrsA                   mediatypes.library/SetMTAttrsA
+
+    NAME
+        SetMTAttrsA -- Set attributes (≡ SetDTAttrsA)
+
+    SYNOPSIS
+        result = SetMTAttrsA(o, win, req, attrs)
+        D0                   A0 A1   A2   A3
+
+        ULONG SetMTAttrsA(Object *o, struct Window *win,
+                          struct Requester *req, struct TagItem *attrs);
+
+
+
+mediatypes.library/GetMTAttrsA                   mediatypes.library/GetMTAttrsA
+
+    NAME
+        GetMTAttrsA -- Get attributes (≡ GetDTAttrsA)
+
+    SYNOPSIS
+        count = GetMTAttrsA(o, attrs)
+        D0                  A0 A2
+
+        ULONG GetMTAttrsA(Object *o, struct TagItem *attrs);
+
+
+
+mediatypes.library/AddMTObject                   mediatypes.library/AddMTObject
+
+    NAME
+        AddMTObject -- Add gadget object to window (≡ AddDTObject)
+
+    SYNOPSIS
+        pos = AddMTObject(win, req, o, pos)
+        D0                A0   A1   A2 D0
+
+        LONG AddMTObject(struct Window *win, struct Requester *req,
+                         Object *o, LONG pos);
+
+
+
+mediatypes.library/RefreshMTObjectA           mediatypes.library/RefreshMTObjectA
+
+    NAME
+        RefreshMTObjectA -- Refresh (≡ RefreshDTObjectA)
+
+    SYNOPSIS
+        RefreshMTObjectA(o, win, req, attrs)
+                         A0 A1   A2   A3
+
+        VOID RefreshMTObjectA(Object *o, struct Window *win,
+                              struct Requester *req, struct TagItem *attrs);
+
+
+
+mediatypes.library/DoMTAsyncLayout           mediatypes.library/DoMTAsyncLayout
+
+    NAME
+        DoMTAsyncLayout -- Async layout (≡ DoAsyncLayout)
+
+    SYNOPSIS
+        result = DoMTAsyncLayout(o, gpl)
+        D0                       A0 A1
+
+        ULONG DoMTAsyncLayout(Object *o, struct gpLayout *gpl);
+
+
+
+mediatypes.library/DoMTMethodA                   mediatypes.library/DoMTMethodA
+
+    NAME
+        DoMTMethodA -- Do method (≡ DoDTMethodA)
+
+    SYNOPSIS
+        result = DoMTMethodA(o, win, req, msg)
+        D0                   A0 A1   A2   A3
+
+        ULONG DoMTMethodA(Object *o, struct Window *win,
+                          struct Requester *req, Msg msg);
+
+
+
+mediatypes.library/RemoveMTObject             mediatypes.library/RemoveMTObject
+
+    NAME
+        RemoveMTObject -- Remove from window (≡ RemoveDTObject)
+
+    SYNOPSIS
+        result = RemoveMTObject(win, o)
+        D0                      A0   A1
+
+        LONG RemoveMTObject(struct Window *win, Object *o);
+
+
+
+mediatypes.library/GetMTMethods                 mediatypes.library/GetMTMethods
+
+    NAME
+        GetMTMethods -- Method ID array (≡ GetDTMethods)
+
+    SYNOPSIS
+        methods = GetMTMethods(o)
+        D0                     A0
+
+        ULONG *GetMTMethods(Object *o);
+
+
+
+mediatypes.library/GetMTTriggerMethods       mediatypes.library/GetMTTriggerMethods
+
+    NAME
+        GetMTTriggerMethods -- Trigger methods (≡ GetDTTriggerMethods)
+
+    SYNOPSIS
+        list = GetMTTriggerMethods(o)
+        D0                         A0
+
+        struct MTMethods *GetMTTriggerMethods(Object *o);
+
+
+
+mediatypes.library/PrintMTObjectA             mediatypes.library/PrintMTObjectA
+
+    NAME
+        PrintMTObjectA -- Print (≡ PrintDTObjectA)
+
+    SYNOPSIS
+        result = PrintMTObjectA(o, w, r, msg)
+        D0                      A0 A1 A2 A3
+
+        ULONG PrintMTObjectA(Object *o, struct Window *w,
+                             struct Requester *r, struct mtPrint *msg);
+
+
+
+mediatypes.library/ObtainMTDrawInfoA       mediatypes.library/ObtainMTDrawInfoA
+
+    NAME
+        ObtainMTDrawInfoA -- Obtain draw info (≡ ObtainDTDrawInfoA)
+
+    SYNOPSIS
+        handle = ObtainMTDrawInfoA(o, attrs)
+        D0                         A0 A1
+
+        APTR ObtainMTDrawInfoA(Object *o, struct TagItem *attrs);
+
+
+
+mediatypes.library/DrawMTObjectA               mediatypes.library/DrawMTObjectA
+
+    NAME
+        DrawMTObjectA -- Draw object (≡ DrawDTObjectA)
+
+    SYNOPSIS
+        result = DrawMTObjectA(rp, o, x, y, w, h, th, tv, attrs)
+        D0                     A0  A1 D0 D1 D2 D3 D4 D5  A2
+
+        LONG DrawMTObjectA(struct RastPort *rp, Object *o,
+                           LONG x, LONG y, LONG w, LONG h,
+                           LONG th, LONG tv, struct TagItem *attrs);
+
+    NOTES
+        Picture gadgets should prefer DrawMTImageA for progressive /
+        scaled / shared-surface draws.
+
+
+
+mediatypes.library/ReleaseMTDrawInfo       mediatypes.library/ReleaseMTDrawInfo
+
+    NAME
+        ReleaseMTDrawInfo -- Release draw info (≡ ReleaseDTDrawInfo)
+
+    SYNOPSIS
+        ReleaseMTDrawInfo(o, handle)
+                          A0 A1
+
+        VOID ReleaseMTDrawInfo(Object *o, APTR handle);
+
+
+
+mediatypes.library/GetMTString                   mediatypes.library/GetMTString
+
+    NAME
+        GetMTString -- Locale string (≡ GetDTString)
+
+    SYNOPSIS
+        s = GetMTString(id)
+        D0              D0
+
+        STRPTR GetMTString(ULONG id);
+
+
+
+mediatypes.library/FindMTToolNodeA           mediatypes.library/FindMTToolNodeA
+
+    NAME
+        FindMTToolNodeA -- Find tool (≡ FindToolNodeA)
+
+    SYNOPSIS
+        tn = FindMTToolNodeA(list, attrs)
+        D0                   A0    A1
+
+        struct ToolNode *FindMTToolNodeA(struct List *list,
+                                         struct TagItem *attrs);
+
+
+
+mediatypes.library/LaunchMTToolA               mediatypes.library/LaunchMTToolA
+
+    NAME
+        LaunchMTToolA -- Launch tool (≡ LaunchToolA)
+
+    SYNOPSIS
+        ok = LaunchMTToolA(tool, project, attrs)
+        D0                 A0    A1       A2
+
+        ULONG LaunchMTToolA(struct Tool *tool, STRPTR project,
+                            struct TagItem *attrs);
+
+
+
+mediatypes.library/ExamineMT                       mediatypes.library/ExamineMT
+
+    NAME
+        ExamineMT -- Examine file → MediaType
+
+    SYNOPSIS
+        mt = ExamineMT(lock, fib)
+        D0             A0    A1
+
+        struct MediaType *ExamineMT(BPTR lock, struct FileInfoBlock *fib);
+
+
+
+mediatypes.library/DoMTDomainA                   mediatypes.library/DoMTDomainA
+
+    NAME
+        DoMTDomainA -- Domain query (≡ DoDTDomainA)
+
+    SYNOPSIS
+        result = DoMTDomainA(o, win, req, rp, which, domain, attrs)
+        D0                   A0 A1   A2   A3  D0     A4      A5
+
+        ULONG DoMTDomainA(Object *o, struct Window *win,
+                          struct Requester *req, struct RastPort *rp,
+                          ULONG which, struct IBox *domain,
+                          struct TagItem *attrs);
+
+
+
+mediatypes.library/FindMTMethod                 mediatypes.library/FindMTMethod
+
+    NAME
+        FindMTMethod -- Find method id (≡ FindMethod)
+
+    SYNOPSIS
+        p = FindMTMethod(methods, id)
+        D0               A0       A1
+
+        ULONG *FindMTMethod(ULONG *methods, ULONG id);
+
+
+
+mediatypes.library/FindMTTriggerMethod       mediatypes.library/FindMTTriggerMethod
+
+    NAME
+        FindMTTriggerMethod -- Find trigger (≡ FindTriggerMethod)
+
+    SYNOPSIS
+        m = FindMTTriggerMethod(methods, command, id)
+        D0                      A0       A1       D0
+
+        struct MTMethod *FindMTTriggerMethod(struct MTMethod *methods,
+                                             STRPTR command, ULONG id);
+
+
+
+mediatypes.library/CopyMTMethods               mediatypes.library/CopyMTMethods
+
+    NAME
+        CopyMTMethods -- Copy method arrays (≡ CopyDTMethods)
+
+    SYNOPSIS
+        p = CopyMTMethods(methods, inc, exc)
+        D0                A0       A1   A2
+
+        ULONG *CopyMTMethods(ULONG *methods, ULONG *inc, ULONG *exc);
+
+
+
+mediatypes.library/CopyMTTriggerMethods     mediatypes.library/CopyMTTriggerMethods
+
+    NAME
+        CopyMTTriggerMethods -- Copy triggers (≡ CopyDTTriggerMethods)
+
+    SYNOPSIS
+        p = CopyMTTriggerMethods(methods, inc, exc)
+        D0                       A0       A1   A2
+
+        struct MTMethod *CopyMTTriggerMethods(struct MTMethod *methods,
+                                              struct MTMethod *inc,
+                                              struct MTMethod *exc);
+
+
+
+mediatypes.library/FreeMTMethods               mediatypes.library/FreeMTMethods
+
+    NAME
+        FreeMTMethods -- Free copied methods (≡ FreeDTMethods)
+
+    SYNOPSIS
+        FreeMTMethods(m)
+                      A0
+
+        VOID FreeMTMethods(APTR m);
+
+    NOTES
+        Must match allocator used by CopyMT* (AllocVec/FreeVec).
+
+
+
+mediatypes.library/GetMTTriggerMethodDataFlags mediatypes.library/GetMTTriggerMethodDataFlags
+
+    NAME
+        GetMTTriggerMethodDataFlags -- (≡ GetDTTriggerMethodDataFlags)
+
+    SYNOPSIS
+        flags = GetMTTriggerMethodDataFlags(m)
+        D0                                  A0   ; or D0 per datatypes twin
+
+        ULONG GetMTTriggerMethodDataFlags(struct MTMethod *m);
+
+
+
+mediatypes.library/SaveMTObjectA               mediatypes.library/SaveMTObjectA
+
+    NAME
+        SaveMTObjectA -- Save object (≡ SaveDTObjectA)
+
+    SYNOPSIS
+        result = SaveMTObjectA(o, w, r, file, mode, saveicon, attrs)
+        D0                     A0 A1 A2 A3    D0    D1        A4
+
+        ULONG SaveMTObjectA(Object *o, struct Window *w,
+                            struct Requester *r, STRPTR file,
+                            ULONG mode, BOOL saveicon,
+                            struct TagItem *attrs);
+
+
+
+mediatypes.library/StartMTDragSelect       mediatypes.library/StartMTDragSelect
+
+    NAME
+        StartMTDragSelect -- Drag select (≡ StartDragSelect)
+
+    SYNOPSIS
+        result = StartMTDragSelect(o)
+        D0                         A0
+
+        ULONG StartMTDragSelect(Object *o);
+
+
+
+mediatypes.library/FindMediaTypeByMIMEA     mediatypes.library/FindMediaTypeByMIMEA
+
+    NAME
+        FindMediaTypeByMIMEA -- Lookup by MIME string (V51)
+
+    SYNOPSIS
+        mt = FindMediaTypeByMIMEA(mime, attrs)
+        D0                        A0    A1
+
+        struct MediaType *FindMediaTypeByMIMEA(STRPTR mime,
+                                               struct TagItem *attrs);
+
+
+
+mediatypes.library/AddMTMimeAlias             mediatypes.library/AddMTMimeAlias
+
+    NAME
+        AddMTMimeAlias -- Register MIME alias
+
+    SYNOPSIS
+        result = AddMTMimeAlias(mt, mime)
+        D0                      A0  A1
+
+        LONG AddMTMimeAlias(struct MediaType *mt, STRPTR mime);
+
+
+
+mediatypes.library/SniffMediaTypeA           mediatypes.library/SniffMediaTypeA
+
+    NAME
+        SniffMediaTypeA -- Sniff buffer → MediaType
+
+    SYNOPSIS
+        mt = SniffMediaTypeA(buf, len, attrs)
+        D0                   A0   D0   A1
+
+        struct MediaType *SniffMediaTypeA(APTR buf, ULONG len,
+                                          struct TagItem *attrs);
+
+
+
+mediatypes.library/WrapDTObject                 mediatypes.library/WrapDTObject
+
+    NAME
+        WrapDTObject -- Wrap existing datatype object
+
+    SYNOPSIS
+        obj = WrapDTObject(dtobj, attrs)
+        D0                 A0     A1
+
+        Object *WrapDTObject(Object *dtobj, struct TagItem *attrs);
+
+    FUNCTION
+        Returns a mediatypes object that owns or references dtobj per
+        tags.  Used by legacyDTWrapper and migration helpers.

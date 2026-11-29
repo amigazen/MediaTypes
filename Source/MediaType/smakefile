@@ -1,0 +1,35 @@
+#
+# MediaType — CLI identify tool (SAS/C)
+#
+# No PARMS=REG: CRT main() is stack-based; use *A LVOs.
+#
+
+CC      = sc
+LN      = slink
+
+MTINC   = /include
+
+CFLAGS  = NOSTKCHK OPTIMIZE OPTTIME CPU=68020 DEFINE=STDC \
+          IGNORE=61 IGNORE=100 \
+          INCLUDEDIR=$(MTINC) \
+          INCLUDEDIR=INCLUDE: INCLUDEDIR=sc:include
+
+OBJS    = MediaType.o mt_probe.o mt_dtprobe.o mt_out.o
+
+all: MediaType
+
+MediaType: $(OBJS) MediaType.lnk
+	$(LN) WITH MediaType.lnk
+
+.c.o:
+	$(CC) $(CFLAGS) $*.c
+
+MediaType.o: MediaType.c mediadtype.h
+mt_probe.o: mt_probe.c mediadtype.h
+mt_dtprobe.o: mt_dtprobe.c mediadtype.h
+mt_out.o: mt_out.c mediadtype.h
+
+clean:
+	-Delete force quiet \#?.o
+	-Delete force quiet MediaType
+	-Delete force quiet MediaType.map

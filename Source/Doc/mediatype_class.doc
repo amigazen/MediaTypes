@@ -1,0 +1,166 @@
+TABLE OF CONTENTS
+
+mediatype.class/--background--
+mediatype.class/ObtainEngine
+mediatype.class/ObtainMTClassInfo
+mediatype.class/MTM_OBTAINDECODER
+mediatype.class/MTM_RELEASEDECODER
+mediatype.class/required-attributes
+mediatype.class/required-methods
+
+
+mediatype.class/--background--                 mediatype.class/--background--
+
+    PURPOSE
+        A .mediatype plugin is an Exec shared library that publishes one
+        or more BOOPSI classes for mediatypes.library.  It is the
+        format-codec unit (PNG, JPEG, GIF, WebP, SVG, …).
+
+        Installation example:
+
+            LIBS:MediaTypes/png.mediatype
+            DEVS:MediaTypes/png.descriptor   ; DTDesc + extension chunks
+
+        The library base vectors begin with a common block shared by all
+        plugins, then optional private LVOs.  The BOOPSI class handles
+        the control plane (create, attrs, write, metadata).  The hot
+        decode path uses MTDecoderIface (data plane) so worker processes
+        never call DoMethod on the object.
+
+        Priority: performance (contiguous PeekMTSource windows, no
+        byte-at-a-time I/O), then memory safety (grants, single owner).
+
+    SUPERCLASS
+        Domain root such as "picture.mediatype", itself a subclass of
+        "mediatypesclass" (gadgetclass).
+
+    SEE ALSO
+        mediatypes.library/--background--, Doc/mediatypes-codec-guide.md
+
+
+
+mediatype.class/ObtainEngine                   mediatype.class/ObtainEngine
+
+    NAME
+        ObtainEngine -- Return the primary BOOPSI Class for this plugin.
+
+    SYNOPSIS
+        cl = ObtainEngine()
+
+        Class *ObtainEngine(VOID);
+
+    FUNCTION
+        Same role as datatype class libraries' ObtainEngine.  Returns
+        the primary Class pointer (first or only format in this binary).
+        Additional classes are listed via ObtainMTClassInfo.
+
+    RESULT
+        Class pointer, or NULL if init failed.
+
+    NOTES
+        Called by mediatypes.library after OpenLibrary.  The class must
+        already be AddClass'd.  Do not CloseLibrary the superclass while
+        any instance exists.
+
+
+
+mediatype.class/ObtainMTClassInfo           mediatype.class/ObtainMTClassInfo
+
+    NAME
+        ObtainMTClassInfo -- Reflect all classes in this binary.
+
+    SYNOPSIS
+        info = ObtainMTClassInfo()
+
+        struct MTClassInfo *ObtainMTClassInfo(VOID);
+
+    FUNCTION
+        Returns a read-only MTClassInfo describing ABI version, selected
+        Gearbox gear, and every Class with MIME list, interfaces,
+        capabilities, and thread-safety flags.  Enables multi-format
+        binaries without instantiating objects.
+
+    RESULT
+        Pointer owned by the library; valid while the library is open.
+
+    NOTES
+        LVO offset -36 from library base.  Offsets -42 and -48 are
+        reserved for future common plugin LVOs.
+
+
+
+mediatype.class/MTM_OBTAINDECODER           mediatype.class/MTM_OBTAINDECODER
+
+    NAME
+        MTM_OBTAINDECODER -- Obtain a data-plane decoder session.
+
+    SYNOPSIS
+        iface = DoMethod(obj, MTM_OBTAINDECODER, tags)
+
+    FUNCTION
+        Allocates a single-owner MTDecoderIface bound to the object's
+        MTSource / MTImage.  The calling task (normally a scheduler
+        worker) becomes the session owner.  Subsequent decode calls use
+        the function pointers directly — not DoMethod.
+
+    INPUTS
+        Tags may include MTA_Source, MTA_Image, decode flags.
+
+    RESULT
+        MTDecoderIface pointer or NULL.
+
+    NOTES
+        Method ID lives in MTM_ExtDummy range (0x800+), never in the
+        classic DTM_* collision zone.
+
+        The BOOPSI object remains owned by the creating task.  Only the
+        iface session and buffers/images are used on the worker.
+
+
+
+mediatype.class/MTM_RELEASEDECODER         mediatype.class/MTM_RELEASEDECODER
+
+    NAME
+        MTM_RELEASEDECODER -- Release a decoder session.
+
+    SYNOPSIS
+        DoMethod(obj, MTM_RELEASEDECODER, iface)
+
+    FUNCTION
+        Calls iface->mdi_Close, frees session, invalidates iface.
+        Must be called from the session owner task (or after Grant of
+        session ownership back — prefer same-task close).
+
+
+
+mediatype.class/required-attributes       mediatype.class/required-attributes
+
+    NAME
+        Required / recommended attributes for picture plugins
+
+    FUNCTION
+        Identity:  MTA_MediaType, MTA_MIMEType, MTA_GroupID, MTA_SourceType
+        Geometry:  DTA_NominalHoriz/Vert equivalents, MTIA_Width/Height
+        Progress:  MTA_Progress, MTA_PartialReady, MTA_Eof, MTIA_ReadyRows
+        Display:   PDTA_Screen-compatible screen tag, remap policy
+        Memory:    MTA_Memory / MTIA_Memory (derived only)
+        Caps:      MTA_SupportedInterfaces, MTA_Capabilities
+
+
+
+mediatype.class/required-methods             mediatype.class/required-methods
+
+    NAME
+        Required methods for picture plugins
+
+    FUNCTION
+        OM_NEW, OM_DISPOSE, OM_SET, OM_GET
+        MTM_OBTAINDECODER, MTM_RELEASEDECODER
+        MTM_WRITE (native MIME only; advertise via MTCA)
+        Optional: metadata extract/set, PDTM-compatible pixel array methods
+        Layout/draw: prefer library DrawMTImageA from gadget draw path
+
+    NOTES
+        Import decode loops from AWebJfifAPL / AWebPngAPL / AWebGifAPL /
+        AWebWebpAPL / AWebSVGAPL.  Replace Readbyte paths with
+        PeekMTSource / ConsumeMTSource / WaitMTSource.

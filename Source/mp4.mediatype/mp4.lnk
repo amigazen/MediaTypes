@@ -1,0 +1,8 @@
+FROM     startup.o mp4_class.o mp4_parse.o
+TO       mp4.mediatype
+NODEBUG
+LIB      lib:scm881.lib lib:sc.lib
+MAP      mp4.map
+DEFINE   @__chkabort=@__dummy
+DEFINE   __XCEXIT=@__dummy
+NOICONS

@@ -1,0 +1,35 @@
+#
+# mp4.mediatype — SAS/C build (ISO BMFF container enumerator)
+#
+# Reference multiplex container: ftyp/moov/trak → MTM_GETCONTAINERINFO.
+# No FastForward demux / decode in this plugin.
+#
+
+CC      = sc
+LN      = slink
+
+MTINC   = /include
+
+CFLAGS  = NOSTKCHK PARMS=REG OPTIMIZE OPTTIME CPU=68020 \
+          DEFINE=STDC \
+          INCLUDEDIR=$(MTINC) \
+          INCLUDEDIR=INCLUDE: INCLUDEDIR=sc:include
+
+OBJS    = startup.o mp4_class.o mp4_parse.o
+
+all: mp4.mediatype
+
+mp4.mediatype: $(OBJS) mp4.lnk
+	$(LN) WITH mp4.lnk
+
+.c.o:
+	$(CC) $(CFLAGS) $*.c
+
+startup.o: startup.c mp4_class.h
+mp4_class.o: mp4_class.c mp4_class.h
+mp4_parse.o: mp4_parse.c mp4_class.h
+
+clean:
+	-Delete force quiet \#?.o
+	-Delete force quiet mp4.mediatype
+	-Delete force quiet mp4.map

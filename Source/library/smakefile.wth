@@ -1,0 +1,40 @@
+FROM     StartUp.o
+         LibInit.o
+         mt_lib.o
+         mt_pool.o
+         mt_buffer.o
+         mt_source.o
+         mt_image.o
+         mt_cgx.o
+         mt_anim.o
+         mt_job.o
+         mt_obtain.o
+         mt_object.o
+         mt_layout.o
+         mt_class.o
+         mt_picture.o
+         mt_builtin.o
+         mt_descriptor.o
+         mt_capability.o
+         mt_conversion.o
+         mt_mime.o
+         mt_sniff.o
+         mt_stream.o
+         mt_container.o
+         mt_shim.o
+         mt_filter.o
+         mt_document.o
+         mt_music.o
+         mt_soundtrack.o
+         mt_bridge_ff.o
+         mt_host.o
+         mt_error.o
+         mt_strings.o
+         mt_misc.o
+         mt_dtglue.o
+         mt_metadata.o
+         mt_interface.o
+LIB      LIB:sc.lib LIB:amiga.lib
+SC SD ND
+NODEBUG
+TO       mediatypes.library
